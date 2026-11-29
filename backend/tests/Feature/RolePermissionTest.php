@@ -42,7 +42,7 @@ class RolePermissionTest extends TestCase
         }
     }
 
-    public function test_admin_only_has_read_permissions(): void
+    public function test_admin_has_agreed_v1_matrix_without_order_fulfillment_rights(): void
     {
         $admin = $this->userWithRole('admin');
 
@@ -66,7 +66,10 @@ class RolePermissionTest extends TestCase
             );
         }
 
-        $writePermissions = [
+        // Owner decision: the V1 seeder deliberately grants Admin user,
+        // service, service-time and payment-method management. The test
+        // follows the seeder matrix instead of the old read-only assumption.
+        $managementPermissions = [
             'users.create',
             'users.update',
             'users.delete',
@@ -79,6 +82,18 @@ class RolePermissionTest extends TestCase
             'payment-methods.create',
             'payment-methods.update',
             'payment-methods.delete',
+            'finance.view',
+            'finance.manage',
+        ];
+
+        foreach ($managementPermissions as $permission) {
+            $this->assertTrue(
+                $admin->hasPermissionTo($permission),
+                "Admin harus memiliki {$permission}."
+            );
+        }
+
+        $writePermissions = [
             'orders.create',
             'orders.update',
             'orders.delete',
@@ -88,6 +103,7 @@ class RolePermissionTest extends TestCase
             'delivery.assign',
             'delivery.update',
             'delivery.verify',
+            'users.approve',
         ];
 
         foreach ($writePermissions as $permission) {
@@ -233,6 +249,51 @@ class RolePermissionTest extends TestCase
         $this->assertTrue($kurir->hasPermissionTo('delivery.update'));
     }
 
+    public function test_repeated_seeding_keeps_existing_bi_role_permissions(): void
+    {
+        $biGrants = [
+            'owner' => ['bi.refunds.approve', 'bi.void.manage', 'bi.export'],
+            'admin' => ['bi.export', 'bi.void.manage'],
+            'karyawan' => ['bi.orders.manage'],
+            'kurir' => ['bi.logistics.update'],
+        ];
+
+        foreach (array_merge(...array_values($biGrants)) as $permission) {
+            Permission::firstOrCreate([
+                'name' => $permission,
+                'guard_name' => 'web',
+            ]);
+        }
+
+        foreach ($biGrants as $roleName => $permissions) {
+            Role::findByName($roleName, 'web')->givePermissionTo($permissions);
+        }
+
+        $permissionCount = Permission::count();
+        $roleCount = Role::count();
+
+        $this->seed(RolePermissionSeeder::class);
+        $this->seed(RolePermissionSeeder::class);
+
+        $this->assertSame($permissionCount, Permission::count());
+        $this->assertSame($roleCount, Role::count());
+
+        foreach ($biGrants as $roleName => $permissions) {
+            $role = Role::findByName($roleName, 'web');
+
+            foreach ($permissions as $permission) {
+                $this->assertTrue(
+                    $role->hasPermissionTo($permission),
+                    "Role {$roleName} harus tetap memiliki {$permission} setelah seeding."
+                );
+            }
+        }
+
+        $this->assertTrue($this->userWithRole('admin')->hasPermissionTo('users.create'));
+        $this->assertTrue($this->userWithRole('karyawan')->hasPermissionTo('orders.create'));
+        $this->assertTrue($this->userWithRole('kurir')->hasPermissionTo('delivery.update'));
+    }
+
     public function test_admin_and_owner_are_forbidden_from_creating_orders_via_api(): void
     {
         foreach (['admin', 'owner'] as $role) {
@@ -241,5 +302,96 @@ class RolePermissionTest extends TestCase
 
             $response->assertForbidden();
         }
+    }
+
+    public function test_bi_permissions_cannot_be_managed_or_listed_through_v1_endpoints(): void
+    {
+        $admin = $this->userWithRole('admin');
+        $karyawan = $this->userWithRole('karyawan');
+
+        $this->actingAs($admin, 'sanctum')
+            ->putJson('/api/v1/role-permission/karyawan', [
+                'permissions' => [
+                    ['name' => 'bi.refunds.approve', 'status' => 'GRANT'],
+                ],
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('permissions.0.name');
+        $this->assertFalse($karyawan->fresh()->hasPermissionTo('bi.refunds.approve'));
+
+        $this->actingAs($admin, 'sanctum')
+            ->putJson('/api/v1/user-permission/'.$karyawan->id, [
+                'permission_name' => 'bi.export',
+                'status' => 'GRANT',
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('permission_name');
+        $this->assertDatabaseMissing('user_permission_overrides', [
+            'user_id' => $karyawan->id,
+            'permission_name' => 'bi.export',
+        ]);
+
+        $rolePermissions = $this->actingAs($admin, 'sanctum')
+            ->getJson('/api/v1/role-permission/karyawan')
+            ->assertOk()
+            ->json('permissions');
+        $this->assertArrayHasKey('orders.create', $rolePermissions);
+        $this->assertSame([], $this->biPermissionKeys($rolePermissions));
+
+        $userPermissions = $this->actingAs($admin, 'sanctum')
+            ->getJson('/api/v1/user-permission/'.$karyawan->id)
+            ->assertOk()
+            ->json('permissions');
+        $this->assertArrayHasKey('orders.view', $userPermissions);
+        $this->assertSame([], $this->biPermissionKeys($userPermissions));
+    }
+
+    public function test_non_admin_roles_cannot_grant_bi_permissions_through_v1_endpoints(): void
+    {
+        $target = $this->userWithRole('karyawan');
+
+        foreach (['karyawan', 'kurir', 'owner'] as $role) {
+            $actor = $this->userWithRole($role);
+
+            $this->actingAs($actor, 'sanctum')
+                ->getJson('/api/v1/role-permission/karyawan')
+                ->assertForbidden();
+
+            $this->actingAs($actor, 'sanctum')
+                ->putJson('/api/v1/role-permission/karyawan', [
+                    'permissions' => [
+                        ['name' => 'bi.refunds.approve', 'status' => 'GRANT'],
+                    ],
+                ])
+                ->assertForbidden();
+
+            $this->actingAs($actor, 'sanctum')
+                ->getJson('/api/v1/user-permission/'.$target->id)
+                ->assertForbidden();
+
+            $this->actingAs($actor, 'sanctum')
+                ->putJson('/api/v1/user-permission/'.$target->id, [
+                    'permission_name' => 'bi.refunds.approve',
+                    'status' => 'GRANT',
+                ])
+                ->assertForbidden();
+        }
+
+        $this->assertFalse($target->fresh()->hasPermissionTo('bi.refunds.approve'));
+        $this->assertDatabaseMissing('user_permission_overrides', [
+            'permission_name' => 'bi.refunds.approve',
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $permissions
+     * @return list<string>
+     */
+    private function biPermissionKeys(array $permissions): array
+    {
+        return array_values(array_filter(
+            array_keys($permissions),
+            static fn ($name): bool => is_string($name) && str_starts_with($name, 'bi.')
+        ));
     }
 }

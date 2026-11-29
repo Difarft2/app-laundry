@@ -8,6 +8,8 @@ export interface SubItem {
   pro?: boolean
   new?: boolean
   target?: string
+  /** Izin backend yang diperlukan agar submenu ini ditampilkan. */
+  permission?: string
 }
 
 export interface NavItem {

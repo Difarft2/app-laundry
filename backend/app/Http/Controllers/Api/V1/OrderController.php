@@ -10,6 +10,7 @@ use App\Http\Resources\Api\V1\OrderResource;
 use App\Models\Layanan;
 use App\Models\MetodePembayaran;
 use App\Models\Pesanan;
+use App\Models\V2\Refund;
 use App\Services\OrderReceiptImage;
 use App\Services\WahaService;
 use Illuminate\Http\Request;
@@ -582,10 +583,17 @@ class OrderController extends Controller
     {
         $order->load('detailPesanan.prosesLaundry.riwayatProses');
 
-        if ($order->pembayaran()->exists()) {
+        if ($order->pembayaran()->withTrashed()->exists()) {
             return response()->json([
                 'success' => false,
                 'message' => 'Pesanan tidak dapat dihapus karena sudah memiliki data pembayaran.',
+            ], 422);
+        }
+
+        if (Refund::where('id_pesanan', $order->getKey())->exists()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Pesanan tidak dapat dihapus karena sudah memiliki data refund.',
             ], 422);
         }
 
@@ -606,7 +614,9 @@ class OrderController extends Controller
             }
         }
 
-        $order->delete();
+        // V1 keeps its original hard-delete contract. V2 void flows still use
+        // SoftDeletes on the same model, so forceDelete() is explicit here.
+        $order->forceDelete();
 
         return response()->json([
             'success' => true,

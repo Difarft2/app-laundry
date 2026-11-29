@@ -31,6 +31,10 @@ class WaktuLayananSeeder extends Seeder
         ];
 
         foreach ($data as $item) {
+            // V1 masih menyimpan estimasi_hari NOT NULL; V2 memakai jam.
+            // Turunkan hari dari batas atas jam agar seeder valid di kedua skema.
+            $item['estimasi_hari'] = max(1, (int) ceil(((int) $item['estimasi_max_jam']) / 24));
+
             WaktuLayanan::updateOrCreate(
                 ['nama_waktu' => $item['nama_waktu']],
                 [

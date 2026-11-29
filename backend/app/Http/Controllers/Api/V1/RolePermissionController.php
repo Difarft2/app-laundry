@@ -24,7 +24,10 @@ class RolePermissionController extends Controller
         abort_unless(in_array($roleName, ['karyawan', 'kurir'], true), 404);
 
         $role = Role::findByName($roleName, 'web');
-        $permissions = Permission::query()->where('guard_name', 'web')->get();
+        $permissions = Permission::query()
+            ->where('guard_name', 'web')
+            ->where('name', 'not like', 'bi.%')
+            ->get();
 
         $rolePermissions = [];
         foreach ($permissions as $permission) {
@@ -56,6 +59,8 @@ class RolePermissionController extends Controller
             foreach ($permissionsToUpdate as $permission) {
                 $permName = $permission['name'];
                 $status = $permission['status'];
+
+                $this->assertV1PermissionName($permName);
 
                 if ($status === 'GRANT') {
                     $role->givePermissionTo($permName);
@@ -91,6 +96,8 @@ class RolePermissionController extends Controller
         $validated = $request->validated();
         $permissionName = $validated['permission_name'];
         $status = $validated['status']; // GRANT, DENY, or INHERIT
+
+        $this->assertV1PermissionName($permissionName);
 
         DB::transaction(function () use ($user, $permissionName, $status) {
             if ($status === 'INHERIT') {
@@ -158,22 +165,38 @@ class RolePermissionController extends Controller
             ->where('user_id', $userId)
             ->pluck('status', 'permission_name');
 
-        $permissions = Permission::query()->get()->mapWithKeys(function ($permission) use ($user, $overrides) {
-            $status = $overrides->get($permission->name) ?? 'INHERIT';
+        $permissions = Permission::query()
+            ->where('name', 'not like', 'bi.%')
+            ->get()
+            ->mapWithKeys(function ($permission) use ($user, $overrides) {
+                $status = $overrides->get($permission->name) ?? 'INHERIT';
 
-            return [
-                $permission->name => [
-                    'name' => $permission->name,
-                    'status' => $status,
-                    'granted' => $user->hasPermissionTo($permission->name),
-                ]
-            ];
-        });
+                return [
+                    $permission->name => [
+                        'name' => $permission->name,
+                        'status' => $status,
+                        'granted' => $user->hasPermissionTo($permission->name),
+                    ]
+                ];
+            });
 
         return response()->json([
             'success' => true,
             'user' => $userId,
             'permissions' => $permissions,
         ]);
+    }
+
+    /**
+     * BI permissions are managed by the V2 contract, never through the V1
+     * role/user permission endpoints.
+     */
+    private function assertV1PermissionName(string $permissionName): void
+    {
+        abort_unless(
+            ! str_starts_with($permissionName, 'bi.'),
+            403,
+            'Permission BI tidak dapat dikelola melalui API V1.'
+        );
     }
 }

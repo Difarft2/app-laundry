@@ -108,6 +108,170 @@ const router = createRouter({
         permission: 'reports.view',
       },
     },
+    // BI V2 — seluruh halaman memakai klien /api/v2 dan permission V2.
+    {
+      path: '/bi/v2',
+      name: 'BiV2Home',
+      component: () => import('../views/BI/V2/Home.vue'),
+      meta: {
+        title: 'BI V2',
+        permission: 'bi.dashboard.view',
+      },
+    },
+    {
+      path: '/bi/v2/dashboard',
+      name: 'BiV2DashboardOwner',
+      component: () => import('../views/BI/V2/Dashboard/OwnerView.vue'),
+      meta: {
+        title: 'Dashboard Owner · BI V2',
+        permission: 'bi.finance.view',
+      },
+    },
+    {
+      path: '/bi/v2/dashboard/operational',
+      name: 'BiV2DashboardOperational',
+      component: () => import('../views/BI/V2/Dashboard/OperationalView.vue'),
+      meta: {
+        title: 'Dashboard Operasional · BI V2',
+        permission: 'bi.reports.operational.view',
+      },
+    },
+    {
+      path: '/bi/v2/dashboard/courier',
+      name: 'BiV2DashboardCourier',
+      component: () => import('../views/BI/V2/Dashboard/CourierView.vue'),
+      meta: {
+        title: 'Dashboard Kurir · BI V2',
+        permission: 'bi.logistics.view',
+      },
+    },
+    {
+      path: '/bi/v2/reports',
+      name: 'BiV2Reports',
+      component: () => import('../views/BI/V2/Reports/Index.vue'),
+      meta: {
+        title: 'Laporan · BI V2',
+        // Rute /reports backend memakai middleware bi.reports.operational.view.
+        permission: 'bi.reports.operational.view',
+      },
+    },
+    {
+      path: '/bi/v2/reports/operational',
+      name: 'BiV2ReportsOperational',
+      component: () => import('../views/BI/V2/Reports/Operational.vue'),
+      meta: {
+        title: 'Laporan Operasional · BI V2',
+        permission: 'bi.reports.operational.view',
+      },
+    },
+    {
+      path: '/bi/v2/reports/operational/:report/drilldown',
+      name: 'BiV2OperationalReportDrilldown',
+      component: () => import('../views/BI/V2/Reports/Drilldown.vue'),
+      meta: {
+        title: 'Drill-down Operasional · BI V2',
+        permission: 'bi.reports.operational.view',
+      },
+    },
+    {
+      path: '/bi/v2/reports/:report/drilldown',
+      name: 'BiV2ReportDrilldown',
+      component: () => import('../views/BI/V2/Reports/Drilldown.vue'),
+      meta: {
+        title: 'Drill-down Laporan · BI V2',
+        permission: 'bi.reports.operational.view',
+      },
+    },
+    {
+      path: '/bi/v2/reports/:report',
+      name: 'BiV2ReportDetail',
+      component: () => import('../views/BI/V2/Reports/ReportDetail.vue'),
+      meta: {
+        title: 'Detail Laporan · BI V2',
+        permission: 'bi.reports.operational.view',
+      },
+    },
+    {
+      path: '/bi/v2/exports',
+      name: 'BiV2Exports',
+      component: () => import('../views/BI/V2/Exports/Index.vue'),
+      meta: {
+        title: 'Ekspor · BI V2',
+        permission: 'bi.export',
+      },
+    },
+    {
+      path: '/bi/v2/payments/attempts',
+      name: 'BiV2PaymentAttempts',
+      component: () => import('../views/BI/V2/Payments/Attempts.vue'),
+      meta: {
+        title: 'Payment Attempts · BI V2',
+        permission: 'bi.payments.view',
+      },
+    },
+    {
+      path: '/bi/v2/payments/:payment/history',
+      name: 'BiV2PaymentHistory',
+      component: () => import('../views/BI/V2/Payments/PaymentHistory.vue'),
+      meta: {
+        title: 'Riwayat Pembayaran · BI V2',
+        permission: 'bi.payments.view',
+      },
+    },
+    {
+      path: '/bi/v2/payments',
+      name: 'BiV2Payments',
+      component: () => import('../views/BI/V2/Payments/Index.vue'),
+      meta: {
+        title: 'Pembayaran · BI V2',
+        permission: 'bi.payments.view',
+      },
+    },
+    {
+      path: '/bi/v2/refunds',
+      name: 'BiV2Refunds',
+      component: () => import('../views/BI/V2/Payments/Refunds.vue'),
+      meta: {
+        title: 'Refund · BI V2',
+        permission: 'bi.refunds.view',
+      },
+    },
+    {
+      path: '/bi/v2/expenses',
+      name: 'BiV2Expenses',
+      component: () => import('../views/BI/V2/Expenses/Index.vue'),
+      meta: {
+        title: 'Pengeluaran · BI V2',
+        permission: 'bi.expenses.view',
+      },
+    },
+    {
+      path: '/bi/v2/customers',
+      name: 'BiV2Customers',
+      component: () => import('../views/BI/V2/Customers/Index.vue'),
+      meta: {
+        title: 'Pelanggan · BI V2',
+        permission: 'bi.customers.view',
+      },
+    },
+    {
+      path: '/bi/v2/regions',
+      name: 'BiV2Regions',
+      component: () => import('../views/BI/V2/Regions/Index.vue'),
+      meta: {
+        title: 'Region · BI V2',
+        permission: 'bi.regions.view',
+      },
+    },
+    {
+      path: '/bi/v2/audit',
+      name: 'BiV2Audit',
+      component: () => import('../views/BI/V2/Audit/Index.vue'),
+      meta: {
+        title: 'Audit · BI V2',
+        permission: 'bi.audit.view',
+      },
+    },
     {
       path: '/settings',
       name: 'Settings',
