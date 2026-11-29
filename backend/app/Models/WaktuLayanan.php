@@ -13,6 +13,7 @@ class WaktuLayanan extends Model
 
     protected $fillable = [
         'nama_waktu',
+        'estimasi_hari',
         'estimasi_min_jam',
         'estimasi_max_jam',
         'deskripsi',
@@ -22,6 +23,7 @@ class WaktuLayanan extends Model
     protected function casts(): array
     {
         return [
+            'estimasi_hari' => 'integer',
             'estimasi_min_jam' => 'integer',
             'estimasi_max_jam' => 'integer',
             'is_active' => 'boolean',

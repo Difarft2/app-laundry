@@ -25,14 +25,31 @@ const visibleItems = (items: NavItem[]) =>
       }
 
       if (item.adminOnly && !auth.hasRole('admin')) {
-          return false
-        }
+        return false
+      }
 
-        return !item.permission || auth.hasPermission(item.permission)
+      if (
+        item.subItems?.length &&
+        item.subItems.every((subItem) => subItem.permission && !auth.hasPermission(subItem.permission))
+      ) {
+        return false
+      }
+
+      return !item.permission || auth.hasPermission(item.permission)
     })
-    .map((item) =>
-      isReadOnlyRole.value && item.readOnlyName ? { ...item, name: item.readOnlyName } : item,
-    )
+    .map((item) => {
+      const visibleSubItems = item.subItems?.filter(
+        (subItem) => !subItem.permission || auth.hasPermission(subItem.permission),
+      )
+      const filtered: NavItem =
+        visibleSubItems !== undefined
+          ? { ...item, subItems: visibleSubItems.length > 0 ? visibleSubItems : undefined }
+          : item
+
+      return isReadOnlyRole.value && filtered.readOnlyName
+        ? { ...filtered, name: filtered.readOnlyName }
+        : filtered
+    })
 
 const menuSections = computed<{ type: MenuType; label: string; items: NavItem[] }[]>(() => [
   { type: 'main', label: 'Menu', items: visibleItems(navItems) },

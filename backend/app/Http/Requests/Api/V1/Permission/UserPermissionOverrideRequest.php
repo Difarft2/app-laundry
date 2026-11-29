@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\V1\Permission;
 
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UserPermissionOverrideRequest extends FormRequest
@@ -14,8 +15,17 @@ class UserPermissionOverrideRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'permission_name' => ['required', 'string', 'exists:permissions,name'],
-            'status' => ['required', 'string', 'in:GRANT DENY INHERIT'],
+            'permission_name' => [
+                'required',
+                'string',
+                'exists:permissions,name',
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    if (is_string($value) && str_starts_with($value, 'bi.')) {
+                        $fail('Permission BI tidak dapat dikelola melalui API V1.');
+                    }
+                },
+            ],
+            'status' => ['required', 'string', 'in:GRANT,DENY,INHERIT'],
         ];
     }
 

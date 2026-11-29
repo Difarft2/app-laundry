@@ -1,0 +1,23 @@
+
+   RuntimeException 
+
+  BI database guard: 'migrate:status' menolak koneksi non-testing mysql/laundry tanpa konfirmasi target eksplisit. Tetapkan BI_DB_MIGRATION_TARGET tepat sama dengan nama database target sebelum melanjutkan.
+
+  at app/Providers/BiTestDatabaseGuardProvider.php:72
+     68▕ 
+     69▕             $confirmedTarget = $this->confirmedTarget();
+     70▕ 
+     71▕             if ($confirmedTarget === null) {
+  ➜  72▕                 throw new RuntimeException(
+     73▕                     "BI database guard: '{$command}' menolak koneksi non-testing {$connection}/{$database} "
+     74▕                     .'tanpa konfirmasi target eksplisit. Tetapkan '.self::CONFIRMATION_ENV
+     75▕                     ." tepat sama dengan nama database target sebelum melanjutkan."
+     76▕                 );
+
+      [2m+11 vendor frames [22m
+
+  12  artisan:16
+      Illuminate\Foundation\Application::handleCommand()
+
+
+GUARD_PROBE_EXIT=1

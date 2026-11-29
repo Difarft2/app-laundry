@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\V1\Permission;
 
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateRolePermissionRequest extends FormRequest
@@ -15,8 +16,17 @@ class UpdateRolePermissionRequest extends FormRequest
     {
         return [
             'permissions' => ['required', 'array'],
-            'permissions.*.name' => ['required', 'string', 'exists:permissions,name'],
-            'permissions.*.status' => ['required', 'string', 'in:GRANT REVOKE DENY'],
+            'permissions.*.name' => [
+                'required',
+                'string',
+                'exists:permissions,name',
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    if (is_string($value) && str_starts_with($value, 'bi.')) {
+                        $fail('Permission BI tidak dapat dikelola melalui API V1.');
+                    }
+                },
+            ],
+            'permissions.*.status' => ['required', 'string', 'in:GRANT,REVOKE,DENY'],
         ];
     }
 
@@ -26,7 +36,7 @@ class UpdateRolePermissionRequest extends FormRequest
             'permissions.required' => 'Daftar permission wajib diisi.',
             'permissions.array' => 'Daftar permission harus berupa array.',
             'permissions.*.name' => 'Nama permission tidak valid.',
-            'permissions.*.status' => 'Status permission harus GRANT atau REVOKE.',
+            'permissions.*.status' => 'Status permission harus GRANT, REVOKE, atau DENY.',
         ];
     }
 }

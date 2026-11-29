@@ -2,13 +2,17 @@
 
 namespace App\Models;
 
+use App\Models\V2\PaymentAttemptEvent;
+use App\Models\V2\Refund;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Pembayaran extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     protected $table = 'pembayaran';
 
@@ -29,6 +33,27 @@ class Pembayaran extends Model
         'amount_received',
         'amount_applied',
         'change_amount',
+        'kode_metode',
+        'id_percobaan',
+        'parent_attempt_id',
+        'attempt_no',
+        'is_latest_attempt',
+        'sumber',
+        'expires_at',
+        'expired_at',
+        'expired_by',
+        'verified_at',
+        'verified_by',
+        'rejected_at',
+        'rejected_by',
+        'rejection_reason',
+        'reopened_at',
+        'reopened_by',
+        'reopen_reason',
+        'reopen_count',
+        'void_at',
+        'void_by',
+        'void_reason',
     ];
 
     protected function casts(): array
@@ -40,6 +65,13 @@ class Pembayaran extends Model
             'amount_applied' => 'decimal:2',
             'change_amount' => 'decimal:2',
             'idempotency_key' => 'string',
+            'is_latest_attempt' => 'bool',
+            'expires_at' => 'datetime',
+            'expired_at' => 'datetime',
+            'verified_at' => 'datetime',
+            'rejected_at' => 'datetime',
+            'reopened_at' => 'datetime',
+            'void_at' => 'datetime',
         ];
     }
 
@@ -64,5 +96,25 @@ class Pembayaran extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'id_user');
+    }
+
+    public function parentAttempt(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'parent_attempt_id', 'id_pembayaran');
+    }
+
+    public function childAttempts(): HasMany
+    {
+        return $this->hasMany(self::class, 'parent_attempt_id', 'id_pembayaran');
+    }
+
+    public function attemptEvents(): HasMany
+    {
+        return $this->hasMany(PaymentAttemptEvent::class, 'id_pembayaran', 'id_pembayaran');
+    }
+
+    public function refunds(): HasMany
+    {
+        return $this->hasMany(Refund::class, 'id_pembayaran', 'id_pembayaran');
     }
 }

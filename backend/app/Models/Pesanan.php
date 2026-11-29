@@ -2,14 +2,18 @@
 
 namespace App\Models;
 
+use App\Models\V2\Customer;
+use App\Models\V2\DiscountAllocation;
+use App\Models\V2\Refund;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Pesanan extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     protected $table = 'pesanan';
 
@@ -29,6 +33,21 @@ class Pesanan extends Model
         'diskon',
         'total_harga',
         'catatan',
+        'customer_id',
+        'tipe_diskon',
+        'nilai_diskon',
+        'sub_status',
+        'provinsi_code',
+        'kota_kabupaten_code',
+        'kecamatan_code',
+        'fulfillment_type',
+        'nama_penerima',
+        'bukti_serah_terima',
+        'completed_at',
+        'completed_by',
+        'void_at',
+        'void_by',
+        'void_reason',
     ];
 
     protected function casts(): array
@@ -40,6 +59,9 @@ class Pesanan extends Model
             'subtotal' => 'decimal:2',
             'diskon' => 'decimal:2',
             'total_harga' => 'decimal:2',
+            'nilai_diskon' => 'decimal:2',
+            'completed_at' => 'datetime',
+            'void_at' => 'datetime',
         ];
     }
 
@@ -82,5 +104,20 @@ class Pesanan extends Model
             'id_pesanan',
             'id_pesanan'
         );
+    }
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class, 'customer_id', 'id_customer');
+    }
+
+    public function refunds(): HasMany
+    {
+        return $this->hasMany(Refund::class, 'id_pesanan', 'id_pesanan');
+    }
+
+    public function discountAllocations(): HasMany
+    {
+        return $this->hasMany(DiscountAllocation::class, 'id_pesanan', 'id_pesanan');
     }
 }

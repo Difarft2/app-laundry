@@ -235,3 +235,15 @@ Route::prefix('v1')->group(function () {
         });
     });
 });
+
+// Business Intelligence V2 surface. V1 routes above remain untouched.
+require __DIR__.'/api/v2/payments.php';
+require __DIR__.'/api/v2/refunds.php';
+require __DIR__.'/api/v2/expenses.php';
+require __DIR__.'/api/v2/customers.php';
+require __DIR__.'/api/v2/regions.php';
+require __DIR__.'/api/v2/orders.php';
+require __DIR__.'/api/v2/logistics.php';
+require __DIR__.'/api/v2/audit.php';
+require __DIR__.'/api/v2/kpi.php';
+require __DIR__.'/api/v2/reports.php';

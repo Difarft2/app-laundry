@@ -13,7 +13,8 @@ class RolePermissionSeeder extends Seeder
     {
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-        // Create all permissions once.
+        // V1 permissions are additive only: seeding must never revoke bi.*
+        // grants or permissions managed by the V2 contract.
         foreach ([
             'dashboard.view',
             'users.view',
@@ -63,7 +64,7 @@ class RolePermissionSeeder extends Seeder
             'guard_name' => 'web',
         ]);
 
-        $admin->syncPermissions([
+        $admin->givePermissionTo([
             // Dashboard
             'dashboard.view',
 
@@ -118,7 +119,7 @@ class RolePermissionSeeder extends Seeder
             'guard_name' => 'web',
         ]);
 
-        $owner->syncPermissions([
+        $owner->givePermissionTo([
             'dashboard.view',
             'users.view',
             'users.create',
@@ -144,7 +145,7 @@ class RolePermissionSeeder extends Seeder
             'guard_name' => 'web',
         ]);
 
-        $karyawan->syncPermissions([
+        $karyawan->givePermissionTo([
             'dashboard.view',
             'services.view',
             'services.create',
@@ -170,7 +171,7 @@ class RolePermissionSeeder extends Seeder
             'guard_name' => 'web',
         ]);
 
-        $kurir->syncPermissions([
+        $kurir->givePermissionTo([
             'dashboard.view',
             'delivery.view',
             'delivery.update',

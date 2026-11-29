@@ -1,0 +1,12 @@
+Snapshot PHASE 2 environment preparation — testing DB only
+Generated: 2026-11-29T14:20:34Z
+Branch/commit: feature/bi-v2-core-integration @ a3fabce
+DB target: mysql/laundry_phase1_test
+Aggregate counts:
+{"users":4,"roles":4,"permissions":65,"model_has_roles":4,"layanan":17,"waktu_layanan":3,"metode_pembayaran":3,"app_settings":1,"pesanan":0,"pembayaran":0,"pengeluaran":0,"antar_jemput":0,"refunds":0}
+
+Seeded account emails (roles):
+owner@owner.com => owner
+admin@admin.com => admin
+karyawan@karyawan.com => karyawan
+kurir@kurir.com => kurir

@@ -124,7 +124,8 @@ class UserController extends Controller
         DB::transaction(function () use ($user) {
             $user->tokens()->delete();
 
-            $user->delete();
+            // V1 keeps its original hard-delete contract; V2 void still soft-deletes.
+            $user->forceDelete();
         });
 
         return response()->json([
@@ -266,7 +267,10 @@ class UserController extends Controller
             return;
         }
 
-        $ownerCount = User::role('owner')->count();
+        // Only active owners may satisfy the "last owner" guard. Rows left
+        // soft-deleted during the V2 period must not authorize removing the
+        // final active owner.
+        $ownerCount = User::role('owner')->whereNull('deleted_at')->count();
 
         abort_if(
             $ownerCount <= 1,

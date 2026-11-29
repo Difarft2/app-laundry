@@ -88,7 +88,8 @@ class PengeluaranController extends Controller
 
     public function destroy(Pengeluaran $pengeluaran): JsonResponse
     {
-        $pengeluaran->delete();
+        // V1 keeps its original hard-delete contract; V2 void still soft-deletes.
+        $pengeluaran->forceDelete();
 
         return response()->json([
             'success' => true,
@@ -100,7 +101,7 @@ class PengeluaranController extends Controller
     {
         do {
             $code = 'PGL-' . now()->format('Ymd') . '-' . Str::upper(Str::random(5));
-        } while (Pengeluaran::where('kode_pengeluaran', $code)->exists());
+        } while (Pengeluaran::withTrashed()->where('kode_pengeluaran', $code)->exists());
 
         return $code;
     }

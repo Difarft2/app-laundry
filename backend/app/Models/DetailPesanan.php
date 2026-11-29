@@ -24,6 +24,8 @@ class DetailPesanan extends Model
         'satuan',
         'subtotal',
         'catatan',
+        'alokasi_diskon',
+        'netto',
     ];
 
     protected function casts(): array
@@ -32,6 +34,8 @@ class DetailPesanan extends Model
             'harga_satuan' => 'decimal:2',
             'jumlah' => 'decimal:2',
             'subtotal' => 'decimal:2',
+            'alokasi_diskon' => 'decimal:2',
+            'netto' => 'decimal:2',
         ];
     }
 
