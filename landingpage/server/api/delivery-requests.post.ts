@@ -10,7 +10,7 @@ interface DeliveryRequestPayload {
 
 export default defineEventHandler(async (event): Promise<DeliveryRequestPayload> => {
   const body = await readBody(event)
-  const config = useRuntimeConfig(event)
+  const config = useRuntimeConfig();
 
   const nama = typeof body?.nama === 'string' ? body.nama.trim() : ''
   const telepon = typeof body?.telepon === 'string' ? body.telepon.trim() : ''
