@@ -1,0 +1,113 @@
+npm notice run dashboard@1.0.0 build
+npm notice run run-p type-check "build-only {@}" --
+npm notice run dashboard@1.0.0 type-check
+npm notice run vue-tsc --build
+npm notice run dashboard@1.0.0 build-only
+npm notice run vite build
+vite v6.4.3 building for production...
+transforming...
+✓ 1389 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                                                             0.64 kB │ gzip:   0.39 kB
+dist/assets/index-C13ddEgl.css                                                            239.29 kB │ gzip:  32.79 kB
+dist/assets/PlusIcon-tGbmPWuO.js                                                            0.45 kB │ gzip:   0.34 kB
+dist/assets/LoaderCircleIcon-Dm78pXJ1.js                                                    0.46 kB │ gzip:   0.34 kB
+dist/assets/ArrowLeftIcon-DJD65g82.js                                                       0.46 kB │ gzip:   0.34 kB
+dist/assets/DialogClose.vue_vue_type_script_setup_true_lang-BTCH7NLw.js                     0.47 kB │ gzip:   0.32 kB
+dist/assets/CheckCircleIcon-BPH9ml7m.js                                                     0.50 kB │ gzip:   0.36 kB
+dist/assets/CommonGridShape-BibFCKqC.js                                                     0.50 kB │ gzip:   0.33 kB
+dist/assets/AlertIcon-DQ1XFnj3.js                                                           0.52 kB │ gzip:   0.38 kB
+dist/assets/useFormValidation-DXVd-sQR.js                                                   0.53 kB │ gzip:   0.37 kB
+dist/assets/UserIcon-DRWZjq2a.js                                                            0.56 kB │ gzip:   0.39 kB
+dist/assets/service-times-CGxU_BnC.js                                                       0.61 kB │ gzip:   0.29 kB
+dist/assets/BiFieldErrors.vue_vue_type_script_setup_true_lang-C7zzi6kk.js                   0.62 kB │ gzip:   0.41 kB
+dist/assets/services-CpeRO_pB.js                                                            0.62 kB │ gzip:   0.30 kB
+dist/assets/orders-DzhwoWcX.js                                                              0.65 kB │ gzip:   0.34 kB
+dist/assets/InboxIcon-D-T6z7vb.js                                                           0.70 kB │ gzip:   0.47 kB
+dist/assets/CallIcon-DGhdWtk_.js                                                            0.72 kB │ gzip:   0.43 kB
+dist/assets/FieldLabel.vue_vue_type_script_setup_true_lang-DRNNFLed.js                      0.73 kB │ gzip:   0.46 kB
+dist/assets/format-C-J-rqI7.js                                                              0.75 kB │ gzip:   0.36 kB
+dist/assets/DialogFooter.vue_vue_type_script_setup_true_lang-CoNcAIyo.js                    0.79 kB │ gzip:   0.52 kB
+dist/assets/PencilIcon-DNGW0wO5.js                                                          0.80 kB │ gzip:   0.49 kB
+dist/assets/services-CX_h_JtA.js                                                            0.85 kB │ gzip:   0.40 kB
+dist/assets/TableRow.vue_vue_type_script_setup_true_lang-BfDboMkI.js                        0.85 kB │ gzip:   0.38 kB
+dist/assets/TrashBinIcon-DPExOoLK.js                                                        0.88 kB │ gzip:   0.51 kB
+dist/assets/delivery-CkyWt6Ey.js                                                            0.88 kB │ gzip:   0.31 kB
+dist/assets/FieldError.vue_vue_type_script_setup_true_lang-C4DXkFkd.js                      0.89 kB │ gzip:   0.58 kB
+dist/assets/BiPanel.vue_vue_type_script_setup_true_lang-1EvthZCi.js                         0.94 kB │ gzip:   0.53 kB
+dist/assets/orders-KbB8MWxa.js                                                              0.95 kB │ gzip:   0.39 kB
+dist/assets/ArrowRightIcon-D2LXM6Zd.js                                                      0.98 kB │ gzip:   0.58 kB
+dist/assets/PageBreadcrumb.vue_vue_type_script_setup_true_lang-Cpuz4_6T.js                  1.01 kB │ gzip:   0.60 kB
+dist/assets/Index-C7jJQMUh.js                                                               1.12 kB │ gzip:   0.49 kB
+dist/assets/errors-C_Ovfo1H.js                                                              1.15 kB │ gzip:   0.55 kB
+dist/assets/Operational-BJNXw_6L.js                                                         1.16 kB │ gzip:   0.51 kB
+dist/assets/payments-RcLZROF7.js                                                            1.23 kB │ gzip:   0.56 kB
+dist/assets/CourierView-Bev0HYIV.js                                                         1.26 kB │ gzip:   0.58 kB
+dist/assets/OperationalView-scZvJjW1.js                                                     1.27 kB │ gzip:   0.58 kB
+dist/assets/ReportDetail-CfQRnFBG.js                                                        1.29 kB │ gzip:   0.58 kB
+dist/assets/OwnerView-BTHqTDdJ.js                                                           1.33 kB │ gzip:   0.61 kB
+dist/assets/RoleBadges.vue_vue_type_script_setup_true_lang-CKMLS-xh.js                      1.50 kB │ gzip:   0.87 kB
+dist/assets/Forbidden-QynZ33FJ.js                                                           1.60 kB │ gzip:   0.88 kB
+dist/assets/FourZeroFour-BtmmUs_F.js                                                        1.61 kB │ gzip:   0.90 kB
+dist/assets/order-receipt-B-8gsH2c.js                                                       1.97 kB │ gzip:   0.98 kB
+dist/assets/Textarea.vue_vue_type_script_setup_true_lang-31i7h-Wa.js                        2.08 kB │ gzip:   0.75 kB
+dist/assets/BiPeriodFilter.vue_vue_type_script_setup_true_lang-DLPAfc5x.js                  2.18 kB │ gzip:   1.08 kB
+dist/assets/VisuallyHiddenInput-Dy2peVF4.js                                                 2.38 kB │ gzip:   1.00 kB
+dist/assets/Input.vue_vue_type_script_setup_true_lang-PcUj9Sb6.js                           2.43 kB │ gzip:   0.91 kB
+dist/assets/BiMetricGrid.vue_vue_type_script_setup_true_lang-B_924GAH.js                    2.50 kB │ gzip:   1.14 kB
+dist/assets/PaymentHistory-BE3MP5oU.js                                                      2.99 kB │ gzip:   1.40 kB
+dist/assets/ScopedDashboard.vue_vue_type_script_setup_true_lang-B4G-tT7W.js                 3.16 kB │ gzip:   1.47 kB
+dist/assets/Drilldown-DEWroyhW.js                                                           3.27 kB │ gzip:   1.49 kB
+dist/assets/PaymentHistoryList.vue_vue_type_script_setup_true_lang-D0aqck3m.js              3.70 kB │ gzip:   1.33 kB
+dist/assets/Home-DK07hBmD.js                                                                3.73 kB │ gzip:   1.56 kB
+dist/assets/PaginationPrevious.vue_vue_type_script_setup_true_lang-C39z_X3A.js              3.79 kB │ gzip:   1.40 kB
+dist/assets/Index-BT95NVTq.js                                                               3.94 kB │ gzip:   1.74 kB
+dist/assets/BiStatePanel.vue_vue_type_script_setup_true_lang-DvF-26sj.js                    4.06 kB │ gzip:   1.65 kB
+dist/assets/Switch.vue_vue_type_script_setup_true_lang-X4S-hQnG.js                          4.80 kB │ gzip:   1.87 kB
+dist/assets/CheckIcon-DLTBWN5X.js                                                           4.99 kB │ gzip:   2.35 kB
+dist/assets/RolePermission-LPsZtbRL.js                                                      7.49 kB │ gzip:   2.78 kB
+dist/assets/Index-D3873A_y.js                                                               7.60 kB │ gzip:   2.93 kB
+dist/assets/Index-BhR0FYZh.js                                                               7.63 kB │ gzip:   2.78 kB
+dist/assets/Attempts-BJ4eb2yg.js                                                            7.79 kB │ gzip:   2.86 kB
+dist/assets/Index-D6_p-Cqm.js                                                               8.08 kB │ gzip:   3.29 kB
+dist/assets/UpdateDeliveryStatusDialog.vue_vue_type_script_setup_true_lang-Bk6lDrvh.js      8.50 kB │ gzip:   2.96 kB
+dist/assets/Index-CMYNdqVE.js                                                               8.61 kB │ gzip:   2.94 kB
+dist/assets/Index-BAbdrYbj.js                                                               8.81 kB │ gzip:   3.28 kB
+dist/assets/Index-DvdlY6-h.js                                                               8.84 kB │ gzip:   2.97 kB
+dist/assets/Account-DJYCN-Se.js                                                             8.91 kB │ gzip:   2.75 kB
+dist/assets/Checkbox.vue_vue_type_script_setup_true_lang-CgumODh2.js                        9.30 kB │ gzip:   3.40 kB
+dist/assets/Show-DoP4uIKE.js                                                                9.46 kB │ gzip:   3.06 kB
+dist/assets/Index-DtoPKe_z.js                                                               9.99 kB │ gzip:   3.34 kB
+dist/assets/Signin-BHBKbauH.js                                                             10.14 kB │ gzip:   4.02 kB
+dist/assets/Refunds-BkUaMH78.js                                                            10.49 kB │ gzip:   3.38 kB
+dist/assets/UserPermission-oPeW_7Hj.js                                                     10.75 kB │ gzip:   3.70 kB
+dist/assets/ReportsWorkspace.vue_vue_type_script_setup_true_lang-CahDrjoS.js               10.80 kB │ gzip:   3.89 kB
+dist/assets/DialogTitle.vue_vue_type_script_setup_true_lang-t6wvrvip.js                    13.17 kB │ gzip:   3.62 kB
+dist/assets/Show-jWz58Tz0.js                                                               14.71 kB │ gzip:   4.34 kB
+dist/assets/Index-CUYt1t0V.js                                                              17.00 kB │ gzip:   4.63 kB
+dist/assets/biV2-Bi5-ujkw.js                                                               17.71 kB │ gzip:   6.85 kB
+dist/assets/order-delivery-D03RuyUu.js                                                     20.14 kB │ gzip:   5.40 kB
+dist/assets/Index-CbCPLubW.js                                                              20.75 kB │ gzip:   6.22 kB
+dist/assets/Index-H0qpG0BX.js                                                              21.81 kB │ gzip:   6.42 kB
+dist/assets/Index-v4mRikQo.js                                                              22.50 kB │ gzip:   6.45 kB
+dist/assets/AppLogo.vue_vue_type_script_setup_true_lang-B-dAiWHE.js                        24.59 kB │ gzip:   8.54 kB
+dist/assets/_plugin-vue_export-helper-B94Nj5Dt.js                                          26.18 kB │ gzip:   8.72 kB
+dist/assets/Index-CVKg1EML.js                                                              27.33 kB │ gzip:   7.74 kB
+dist/assets/Index-B2qAmbtF.js                                                              32.39 kB │ gzip:   8.68 kB
+dist/assets/SelectValue.vue_vue_type_script_setup_true_lang-D7f_Xut3.js                    37.12 kB │ gzip:  10.40 kB
+dist/assets/RevenueChart.vue_vue_type_script_setup_true_lang-ClV1W91U.js                   38.81 kB │ gzip:  11.35 kB
+dist/assets/Index-B8XAxsX9.js                                                              41.76 kB │ gzip:  11.07 kB
+dist/assets/AdminLayout.vue_vue_type_script_setup_true_lang-KQ6jau81.js                   140.75 kB │ gzip:  40.15 kB
+dist/assets/Laundry-JDKe6_Ry.js                                                           379.65 kB │ gzip: 111.10 kB
+dist/assets/apexcharts.ssr.esm-fe46cd2d-CEIEYvuU.js                                       518.27 kB │ gzip: 140.06 kB
+dist/assets/index-v9RBiG6b.js                                                           1,155.36 kB │ gzip: 352.42 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 12.48s
+
+TYPE_CHECK_EXIT=0
+BUILD_EXIT=0

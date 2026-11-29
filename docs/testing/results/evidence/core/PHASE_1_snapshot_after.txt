@@ -1,0 +1,14 @@
+Snapshot after PHASE 1 — Core Automated Testing
+Generated: 2026-11-29T14:16:53Z
+Branch/commit: feature/bi-v2-core-integration @ a3fabce
+APP_ENV: testing (backend/.env.testing, phpunit.xml)
+DB target: mysql/laundry_phase1_test (no override)
+Row counts (read-only aggregate, no sensitive data):
+{"antar_jemput":0,"app_settings":0,"bi_audit_trails":0,"cache":0,"cache_locks":0,"customer_mapping_reviews":0,"customers":0,"detail_pesanan":0,"discount_allocations":0,"expense_categories":0,"expense_status_histories":0,"failed_jobs":0,"job_batches":0,"jobs":0,"layanan":0,"metode_pembayaran":0,"migrations":37,"model_has_permissions":0,"model_has_roles":0,"password_reset_tokens":0,"payment_attempt_events":0,"payment_reconciliations":0,"pembayaran":0,"pengeluaran":0,"permissions":30,"personal_access_tokens":0,"pesanan":0,"proses_laundry":0,"refund_events":0,"refunds":0,"region_imports":0,"regions":0,"riwayat_antar_jemput":0,"riwayat_proses_laundry":0,"riwayat_status_pesanan":0,"role_has_permissions":68,"roles":4,"sessions":0,"user_permission_overrides":0,"users":0,"waktu_layanan":0}
+
+Git status (local changes preserved):
+ M ../landingpage/server/api/delivery-requests.post.ts
+?? ../AUDIT_REPORT.md
+?? ../AUDIT_REPORT_ADDITIONAL.md
+?? ../docs/review/
+?? ../docs/testing/

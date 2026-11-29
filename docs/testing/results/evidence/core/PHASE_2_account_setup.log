@@ -1,0 +1,23 @@
+
+   INFO  Seeding database.  
+
+  Database\Seeders\RolePermissionSeeder .............................. RUNNING  
+  Database\Seeders\RolePermissionSeeder .......................... 277 ms DONE  
+
+  Database\Seeders\AppSettingSeeder .................................. RUNNING  
+  Database\Seeders\AppSettingSeeder ................................ 4 ms DONE  
+
+  Database\Seeders\MetodePembayaranSeeder ............................ RUNNING  
+  Database\Seeders\MetodePembayaranSeeder .......................... 8 ms DONE  
+
+  Database\Seeders\WaktuLayananSeeder ................................ RUNNING  
+  Database\Seeders\WaktuLayananSeeder .............................. 9 ms DONE  
+
+  Database\Seeders\LayananSeeder ..................................... RUNNING  
+  Database\Seeders\LayananSeeder .................................. 55 ms DONE  
+
+  Database\Seeders\AdminUserSeeder ................................... RUNNING  
+  Database\Seeders\AdminUserSeeder ............................... 855 ms DONE  
+
+
+EXIT_CODE=0

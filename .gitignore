@@ -19,8 +19,10 @@
 
 # Logs and temporary files
 *.log
+!docs/testing/results/evidence/**/*.log
 npm-debug.log*
 pnpm-debug.log*
+*.tsbuildinfo
 .DS_Store
 Thumbs.db
 

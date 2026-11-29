@@ -1,0 +1,7 @@
+Final environment verification — 2026-11-29T14:36:10Z
+{"environment":{"application_name":"Laravel","laravel_version":"13.42.0","php_version":"8.5.12","composer_version":"2.11.1","environment":"testing","debug_mode":true,"url":"localhost:8000","maintenance_mode":false,"timezone":"UTC","locale":"en"}}
+
+{"connection": "mysql", "database": "laundry_phase1_test", "driver": "mysql", "version": "13.0.2"}
+runtime_db=mysql/laundry_phase1_test
+
+Development .env DB_DATABASE (non-secret): DB_DATABASE=laundry
