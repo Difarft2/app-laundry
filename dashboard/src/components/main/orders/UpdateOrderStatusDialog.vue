@@ -18,37 +18,92 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { ORDER_STATUS_OPTIONS } from '@/constants/orders'
+import {
+  ORDER_STATUS_OPTIONS,
+  PROCESS_STATUS_FLOW,
+  mainStatusOfProcess,
+  orderStatusLabel,
+  processStatusLabel,
+} from '@/constants/orders'
 import { normalizeApiError } from '@/services/http'
 import { ordersApi } from '@/services/orders'
-import type { Order, OrderStatus } from '@/types/order'
+import type { Order, OrderStatus, ProcessStatus } from '@/types/order'
 
-const props = defineProps<{
-  open: boolean
-  order: Order | null
-}>()
+interface StatusOption {
+  value: string
+  label: string
+}
+
+const props = withDefaults(
+  defineProps<{
+    open: boolean
+    order: Order | null
+    mode?: 'status' | 'process'
+    initialStatus?: string | null
+    allowedStatuses?: string[]
+  }>(),
+  {
+    mode: 'status',
+    initialStatus: null,
+    allowedStatuses: undefined,
+  },
+)
 
 const emit = defineEmits<{
   (e: 'update:open', open: boolean): void
   (e: 'updated', message: string): void
+  (e: 'saved', order: Order): void
 }>()
 
-const status = ref<OrderStatus>('menunggu')
+const isProcessMode = computed(() => props.mode === 'process')
+const selected = ref<string>('menunggu')
 const keterangan = ref('')
 const submitting = ref(false)
 const serverError = ref<string | null>(null)
 const statusError = ref<string | null>(null)
+
+const currentProcess = computed<ProcessStatus | null>(
+  () => props.order?.detail_pesanan?.find((detail) => detail.proses_laundry)?.proses_laundry?.status_proses ?? null,
+)
+
+const options = computed<StatusOption[]>(() => {
+  if (isProcessMode.value) {
+    const values = props.allowedStatuses?.length ? props.allowedStatuses : PROCESS_STATUS_FLOW
+    return values.map((value) => ({ value, label: processStatusLabel(value) }))
+  }
+
+  const values = props.allowedStatuses?.length
+    ? props.allowedStatuses
+    : ORDER_STATUS_OPTIONS.map((option) => option.value)
+
+  return values.map((value) => ({ value, label: orderStatusLabel(value) }))
+})
 
 const canChange = computed(() => {
   const current = props.order?.status_pesanan
   return current !== 'selesai' && current !== 'dibatalkan'
 })
 
+const dialogTitle = computed(() =>
+  isProcessMode.value ? 'Ubah tahap proses laundry' : 'Ubah status pesanan',
+)
+
+const dialogDescription = computed(() =>
+  isProcessMode.value
+    ? 'Tahap baru akan disimpan di backend dan tercatat pada riwayat proses.'
+    : 'Status proses laundry dikelola dari menu Proses Laundry.',
+)
+
 watch(
   () => props.open,
   (open) => {
     if (!open) return
-    status.value = props.order?.status_pesanan ?? 'menunggu'
+
+    const fallback = isProcessMode.value
+      ? (currentProcess.value ?? 'menunggu')
+      : (props.order?.status_pesanan ?? 'menunggu')
+
+    selected.value = props.initialStatus ?? fallback
     keterangan.value = ''
     submitting.value = false
     serverError.value = null
@@ -62,10 +117,19 @@ const onSubmit = async (event?: Event) => {
   serverError.value = null
   statusError.value = null
 
-  if (!props.order || !canChange.value) return
+  if (!props.order || !canChange.value || submitting.value) return
 
-  if (status.value === props.order.status_pesanan) {
-    statusError.value = 'Pilih status yang berbeda dari status saat ini.'
+  const current = isProcessMode.value
+    ? (currentProcess.value ?? props.order.status_pesanan)
+    : props.order.status_pesanan
+
+  if (selected.value === current) {
+    statusError.value = 'Pilih tahap yang berbeda dari kondisi saat ini.'
+    return
+  }
+
+  if (props.allowedStatuses?.length && !props.allowedStatuses.includes(selected.value)) {
+    statusError.value = 'Tahap tersebut tidak diizinkan untuk pesanan ini.'
     return
   }
 
@@ -73,12 +137,24 @@ const onSubmit = async (event?: Event) => {
 
   try {
     const keteranganValue = keterangan.value.trim()
-    await ordersApi.updateStatus(props.order.id_pesanan, {
-      status_pesanan: status.value,
-      keterangan: keteranganValue ? keteranganValue : null,
-    })
+    const payload = isProcessMode.value
+      ? {
+          status_pesanan: mainStatusOfProcess(selected.value as ProcessStatus),
+          status_proses: selected.value as ProcessStatus,
+          keterangan: keteranganValue ? keteranganValue : null,
+        }
+      : {
+          status_pesanan: selected.value as OrderStatus,
+          keterangan: keteranganValue ? keteranganValue : null,
+        }
 
-    emit('updated', `Status pesanan ${props.order.kode_pesanan} berhasil diperbarui.`)
+    const updated = await ordersApi.updateStatus(props.order.id_pesanan, payload)
+    const message = isProcessMode.value
+      ? `Proses ${props.order.kode_pesanan} menjadi ${processStatusLabel(selected.value)}.`
+      : `Status pesanan ${props.order.kode_pesanan} berhasil diperbarui.`
+
+    emit('updated', message)
+    emit('saved', updated)
     emit('update:open', false)
   } catch (error) {
     serverError.value = normalizeApiError(error).message
@@ -93,10 +169,10 @@ const onSubmit = async (event?: Event) => {
     <DialogContent class="max-w-[calc(100%-2rem)] sm:max-w-md">
       <DialogHeader class="gap-2 pe-10 text-start">
         <DialogTitle class="text-xl font-semibold text-gray-800 dark:text-white/90">
-          Ubah status pesanan
+          {{ dialogTitle }}
         </DialogTitle>
         <DialogDescription class="text-sm text-gray-500 dark:text-gray-400">
-          Status proses laundry dikelola terpisah dan tidak berubah dari sini.
+          {{ dialogDescription }}
         </DialogDescription>
       </DialogHeader>
 
@@ -117,13 +193,15 @@ const onSubmit = async (event?: Event) => {
         </p>
 
         <Field :data-invalid="Boolean(statusError)" class="gap-1.5">
-          <FieldLabel for="order-status">Status baru <span class="text-red-500">*</span></FieldLabel>
-          <Select v-model="status" :disabled="!canChange">
-            <SelectTrigger id="order-status" class="w-full" aria-label="Status baru">
-              <SelectValue placeholder="Pilih status" />
+          <FieldLabel for="order-status">
+            {{ isProcessMode ? 'Tahap baru' : 'Status baru' }} <span class="text-red-500">*</span>
+          </FieldLabel>
+          <Select v-model="selected" :disabled="!canChange">
+            <SelectTrigger id="order-status" class="w-full" aria-label="Pilih tahap">
+              <SelectValue :placeholder="isProcessMode ? 'Pilih tahap' : 'Pilih status'" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem v-for="option in ORDER_STATUS_OPTIONS" :key="option.value" :value="option.value">
+              <SelectItem v-for="option in options" :key="option.value" :value="option.value">
                 {{ option.label }}
               </SelectItem>
             </SelectContent>
@@ -144,7 +222,7 @@ const onSubmit = async (event?: Event) => {
 
         <DialogFooter class="mx-0 mb-0 gap-3 p-0 pt-2 sm:justify-end">
           <Button type="submit" :disabled="submitting || !canChange">
-            {{ submitting ? 'Menyimpan...' : 'Simpan status' }}
+            {{ submitting ? 'Menyimpan...' : isProcessMode ? 'Simpan tahap' : 'Simpan status' }}
           </Button>
         </DialogFooter>
       </form>

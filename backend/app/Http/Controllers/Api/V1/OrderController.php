@@ -10,7 +10,9 @@ use App\Http\Resources\Api\V1\OrderResource;
 use App\Models\Layanan;
 use App\Models\MetodePembayaran;
 use App\Models\Pesanan;
+use App\Models\ProsesLaundry;
 use App\Models\V2\Refund;
+use App\Services\Order\OrderStatusFlow;
 use App\Services\OrderReceiptImage;
 use App\Services\WahaService;
 use Illuminate\Http\Request;
@@ -73,7 +75,7 @@ class OrderController extends Controller
     {
         return Pesanan::with([
             'detailPesanan.layanan.waktuLayanan',
-            'detailPesanan.prosesLaundry.riwayatProses',
+            'detailPesanan.prosesLaundry.riwayatProses.user',
             'pembayaran',
             'pembayaran.metodePembayaran',
             'pembayaran.user',
@@ -122,7 +124,7 @@ class OrderController extends Controller
     {
         $order->load([
             'detailPesanan.layanan.waktuLayanan',
-            'detailPesanan.prosesLaundry.riwayatProses',
+            'detailPesanan.prosesLaundry.riwayatProses.user',
             'pembayaran',
             'pembayaran.metodePembayaran',
             'pembayaran.user',
@@ -626,55 +628,155 @@ class OrderController extends Controller
 
     public function updateStatus(Request $request, Pesanan $order)
     {
+        /** @var OrderStatusFlow $flow */
+        $flow = app(OrderStatusFlow::class);
+
         $validated = $request->validate([
             'status_pesanan' => [
-                'required',
+                'sometimes',
+                'required_without:status_proses',
                 'string',
                 Rule::in(self::ORDER_STATUSES),
+            ],
+            'status_proses' => [
+                'sometimes',
+                'required_without:status_pesanan',
+                'string',
+                Rule::in($flow->processStatuses()),
             ],
             'keterangan' => ['nullable', 'string'],
         ]);
 
-        return DB::transaction(function () use ($validated, $order) {
+        $statusProses = $validated['status_proses'] ?? null;
+        $statusBaru = $validated['status_pesanan'] ?? $flow->mainOfProcess((string) $statusProses);
+
+        if (!$statusBaru || !in_array($statusBaru, self::ORDER_STATUSES, true)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Status pesanan tidak valid.',
+            ], 422);
+        }
+
+        if ($statusProses && $flow->mainOfProcess($statusProses) !== $statusBaru) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tahapan proses dan status pesanan tidak konsisten.',
+            ], 422);
+        }
+
+        return DB::transaction(function () use ($validated, $order, $flow, $statusBaru, $statusProses) {
             $order = Pesanan::whereKey($order->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $statusLama = $order->status_pesanan;
-            $statusBaru = $validated['status_pesanan'];
+            $idDetails = $order->detailPesanan()->pluck('id_detail_pesanan')->all();
 
-            if ($statusLama === $statusBaru) {
+            // Pesanan lama mungkin belum punya baris proses. Pastikan kontraknya
+            // sama sebelum transisi apa pun dijalankan.
+            if ($idDetails !== []) {
+                $existing = ProsesLaundry::whereIn('id_detail_pesanan', $idDetails)
+                    ->pluck('id_detail_pesanan')
+                    ->all();
+
+                foreach (array_diff($idDetails, $existing) as $idDetail) {
+                    ProsesLaundry::create([
+                        'id_detail_pesanan' => $idDetail,
+                        'status_proses' => 'menunggu',
+                    ]);
+                }
+            }
+
+            /** @var \Illuminate\Database\Eloquent\Collection<int, ProsesLaundry> $prosesList */
+            $prosesList = ProsesLaundry::whereIn('id_detail_pesanan', $idDetails)
+                ->lockForUpdate()
+                ->get();
+
+            $statusProsesSaatIni = $prosesList->pluck('status_proses')->unique()->values()->all();
+            $prosesSaatIni = $statusProsesSaatIni[0] ?? null;
+            $statusLama = $order->status_pesanan;
+            $keterangan = $validated['keterangan'] ?? null;
+
+            if (
+                $statusLama === $statusBaru
+                && (!$statusProses || !$prosesSaatIni || $prosesSaatIni === $statusProses)
+            ) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Status pesanan sudah menggunakan status tersebut.',
                 ], 422);
             }
 
-            if (in_array($statusLama, ['selesai', 'dibatalkan'])) {
+            if (in_array($statusLama, ['selesai', 'dibatalkan'], true)) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Status pesanan yang sudah selesai atau dibatalkan tidak dapat diubah.',
                 ], 422);
             }
 
-            $order->update([
-                'status_pesanan' => $statusBaru,
-                'tanggal_selesai' => $statusBaru === 'selesai'
-                    ? now()
-                    : $order->tanggal_selesai,
-            ]);
+            if ($statusLama !== $statusBaru && !$flow->canChangeMain($statusLama, $statusBaru)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "Transisi status {$statusLama} ke {$statusBaru} tidak diizinkan.",
+                ], 422);
+            }
 
-            $order->riwayatStatus()->create([
-                'id_user' => Auth::id(),
-                'status_sebelumnya' => $statusLama,
-                'status_selanjutnya' => $statusBaru,
-                'keterangan' => $validated['keterangan'] ?? null,
-                'tanggal_perubahan' => now(),
-            ]);
+            if ($statusProses && count($statusProsesSaatIni) > 1) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Tahapan tiap layanan belum seragam. Muat ulang halaman sebelum melanjutkan.',
+                ], 422);
+            }
+
+            if ($statusProses && $prosesSaatIni && !$flow->canChangeProcess($prosesSaatIni, $statusProses)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "Transisi proses {$prosesSaatIni} ke {$statusProses} tidak diizinkan.",
+                ], 422);
+            }
+
+            if ($statusLama !== $statusBaru) {
+                $order->update([
+                    'status_pesanan' => $statusBaru,
+                    'tanggal_selesai' => $statusBaru === 'selesai'
+                        ? now()
+                        : $order->tanggal_selesai,
+                ]);
+
+                $order->riwayatStatus()->create([
+                    'id_user' => Auth::id(),
+                    'status_sebelumnya' => $statusLama,
+                    'status_selanjutnya' => $statusBaru,
+                    'keterangan' => $keterangan,
+                    'tanggal_perubahan' => now(),
+                ]);
+            }
+
+            foreach ($prosesList as $proses) {
+                if (!$statusProses || $proses->status_proses === $statusProses) {
+                    continue;
+                }
+
+                $sebelumnya = $proses->status_proses;
+
+                $proses->update([
+                    'status_proses' => $statusProses,
+                    'id_user' => Auth::id(),
+                    'mulai_proses' => $proses->mulai_proses ?? ($statusProses === 'menunggu' ? null : now()),
+                    'selesai_proses' => $statusProses === 'selesai' ? now() : $proses->selesai_proses,
+                ]);
+
+                $proses->riwayatProses()->create([
+                    'id_user' => Auth::id(),
+                    'status_sebelumnya' => $sebelumnya,
+                    'status_selanjutnya' => $statusProses,
+                    'keterangan' => $keterangan,
+                    'tanggal_perubahan' => now(),
+                ]);
+            }
 
             $order->load([
                 'detailPesanan.layanan.waktuLayanan',
-                'detailPesanan.prosesLaundry',
+                'detailPesanan.prosesLaundry.riwayatProses.user',
                 'pembayaran',
                 'pembayaran.metodePembayaran',
                 'pembayaran.user',

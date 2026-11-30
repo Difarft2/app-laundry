@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { pinia } from '@/stores'
 import { useAuthStore } from '@/stores/auth'
 import { useSettingsStore } from '@/stores/settings'
+import { BI_V2_DENIED_ROLES } from '@/constants/roles'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -9,6 +10,15 @@ const router = createRouter({
     return savedPosition || { left: 0, top: 0 }
   },
   routes: [
+    {
+      path: '/notifications',
+      name: 'Notifications',
+      component: () => import('../views/Notifications/Index.vue'),
+      meta: {
+        title: 'Notifikasi',
+        permission: 'dashboard.view',
+      },
+    },
     {
       path: '/',
       name: 'Dashboard',
@@ -34,6 +44,61 @@ const router = createRouter({
       meta: {
         title: 'Detail Pesanan',
         permission: 'orders.view',
+      },
+    },
+    {
+      path: '/laundry-process',
+      name: 'LaundryProcess',
+      component: () => import('../views/LaundryProcess/Index.vue'),
+      meta: {
+        title: 'Proses Laundry',
+        permission: 'laundry.view',
+        karyawanOnly: true,
+        processView: 'summary',
+      },
+    },
+    {
+      path: '/laundry-process/queue',
+      name: 'LaundryProcessQueue',
+      component: () => import('../views/LaundryProcess/Index.vue'),
+      meta: {
+        title: 'Antrean Laundry',
+        permission: 'laundry.view',
+        karyawanOnly: true,
+        processView: 'queue',
+      },
+    },
+    {
+      path: '/laundry-process/processing',
+      name: 'LaundryProcessActive',
+      component: () => import('../views/LaundryProcess/Index.vue'),
+      meta: {
+        title: 'Sedang Diproses',
+        permission: 'laundry.view',
+        karyawanOnly: true,
+        processView: 'processing',
+      },
+    },
+    {
+      path: '/laundry-process/finishing',
+      name: 'LaundryProcessFinishing',
+      component: () => import('../views/LaundryProcess/Index.vue'),
+      meta: {
+        title: 'Finishing',
+        permission: 'laundry.view',
+        karyawanOnly: true,
+        processView: 'finishing',
+      },
+    },
+    {
+      path: '/laundry-process/history',
+      name: 'LaundryProcessHistory',
+      component: () => import('../views/LaundryProcess/Index.vue'),
+      meta: {
+        title: 'Riwayat Proses',
+        permission: 'laundry.view',
+        karyawanOnly: true,
+        processView: 'history',
       },
     },
     {
@@ -377,6 +442,17 @@ router.beforeEach(async (to) => {
   }
 
   if (to.meta.adminOnly && !auth.hasRole('admin')) {
+    return { name: 'Forbidden' }
+  }
+
+  if (to.meta.karyawanOnly && !auth.hasRole('karyawan')) {
+    return { name: 'Forbidden' }
+  }
+
+  // BI V2 ditutup untuk role kurir dan karyawan, termasuk akses langsung via URL.
+  const isBiV2Route = to.path === '/bi/v2' || to.path.startsWith('/bi/v2/')
+
+  if (isBiV2Route && BI_V2_DENIED_ROLES.some((role) => auth.hasRole(role))) {
     return { name: 'Forbidden' }
   }
 

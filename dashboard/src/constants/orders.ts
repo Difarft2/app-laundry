@@ -1,5 +1,5 @@
 import type { RoleBadgeColor } from './roles'
-import type { OrderStatus } from '@/types/order'
+import type { OrderStatus, ProcessStatus, ServiceFinishing } from '@/types/order'
 
 export interface OrderStatusOption {
   value: OrderStatus
@@ -32,6 +32,52 @@ export const nextLaundryStatus = (status: OrderStatus): OrderStatus | null => {
   if (index === -1 || index === LAUNDRY_STATUS_FLOW.length - 1) return null
   return LAUNDRY_STATUS_FLOW[index + 1] ?? null
 }
+
+/** Tahapan proses laundry yang benar-benar tersimpan di backend. */
+export const PROCESS_STATUS_FLOW: ProcessStatus[] = [
+  'menunggu',
+  'pencucian',
+  'pengeringan',
+  'finishing',
+  'selesai',
+]
+
+const PROCESS_STATUS_META: Record<ProcessStatus, { label: string; color: RoleBadgeColor }> = {
+  menunggu: { label: 'Menunggu giliran cuci', color: 'gray' },
+  pencucian: { label: 'Giliran dicuci', color: 'info' },
+  pengeringan: { label: 'Dikeringkan', color: 'info' },
+  finishing: { label: 'Dilipat / disetrika', color: 'warning' },
+  selesai: { label: 'Proses selesai', color: 'success' },
+}
+
+export const processStatusLabel = (status: string): string =>
+  PROCESS_STATUS_META[status as ProcessStatus]?.label ?? status
+
+export const processStatusColor = (status: string): RoleBadgeColor =>
+  PROCESS_STATUS_META[status as ProcessStatus]?.color ?? 'gray'
+
+export const nextProcessStatus = (status: string): ProcessStatus | null => {
+  const index = PROCESS_STATUS_FLOW.indexOf(status as ProcessStatus)
+  if (index === -1 || index === PROCESS_STATUS_FLOW.length - 1) return null
+  return PROCESS_STATUS_FLOW[index + 1] ?? null
+}
+
+/** Status pesanan utama yang setara dengan tahapan proses laundry. */
+export const mainStatusOfProcess = (status: ProcessStatus): OrderStatus => {
+  if (status === 'menunggu') return 'menunggu'
+  if (status === 'pencucian' || status === 'pengeringan') return 'diproses'
+  if (status === 'finishing') return 'finishing'
+  return 'selesai'
+}
+
+const FINISHING_LABELS: Record<ServiceFinishing, string> = {
+  lipat: 'Lipat',
+  setrika: 'Setrika',
+  tanpa_finishing: 'Tanpa finishing',
+}
+
+export const finishingLabel = (status?: ServiceFinishing | null): string =>
+  status ? FINISHING_LABELS[status] : '-'
 
 const statusMap = new Map(ORDER_STATUS_OPTIONS.map((opt) => [opt.value, opt]))
 
