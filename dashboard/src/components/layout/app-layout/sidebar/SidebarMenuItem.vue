@@ -5,7 +5,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { SidebarMenuItem as UiSidebarMenuItem } from '@/components/ui/sidebar'
 import { ChevronDownIcon } from '@/icons/layout'
 import { cn } from '@/utils/cn'
-import SidebarSubmenuItem from './SidebarSubmenuItem.vue'
+import SidebarSubmenuList from './SidebarSubmenuList.vue'
 import type { NavItem } from './types'
 
 interface SidebarMenuItemProps {
@@ -21,20 +21,75 @@ const emit = defineEmits<{ (e: 'toggle'): void }>()
 
 const isSubItemActive = (path: string) => path === props.pathname
 
-const hasSubItems = computed(() => Boolean(props.nav.subItems?.length))
+const allSubItems = computed(
+  () => props.nav.subItemGroups?.flatMap((group) => group.items) ?? props.nav.subItems ?? [],
+)
+const hasSubItems = computed(() => allSubItems.value.length > 0)
 const hasActiveChild = computed(() =>
-  Boolean(props.nav.subItems?.some((subItem) => isSubItemActive(subItem.path))),
+  allSubItems.value.some((subItem) => isSubItemActive(subItem.path)),
 )
-const isDirectActive = computed(() => Boolean(props.nav.path && props.nav.path === props.pathname))
-const isItemActive = computed(() =>
-  hasSubItems.value ? props.isOpen || hasActiveChild.value : isDirectActive.value,
-)
+const isDirectActive = computed(() => {
+  if (!props.nav.path) return false
+  if (props.nav.splitNavigation) {
+    return props.pathname === props.nav.path || props.pathname.startsWith(`${props.nav.path}/`)
+  }
+  return props.nav.path === props.pathname
+})
+const isItemActive = computed(() => {
+  if (!hasSubItems.value) return isDirectActive.value
+  return props.nav.splitNavigation ? isDirectActive.value : props.isOpen || hasActiveChild.value
+})
 const isPanelOpen = computed(() => props.showContent && props.isOpen)
 </script>
 
 <template>
   <UiSidebarMenuItem>
-    <Collapsible v-if="hasSubItems" :open="isPanelOpen" @update:open="emit('toggle')">
+    <Collapsible v-if="hasSubItems && nav.splitNavigation" :open="isPanelOpen">
+      <div class="flex items-center gap-1">
+        <RouterLink
+          v-if="nav.path && !nav.disabled"
+          :to="nav.path"
+          :target="nav.target"
+          :class="
+            cn(
+              'group menu-item min-w-0 flex-1',
+              isItemActive ? 'menu-item-active' : 'menu-item-inactive',
+              !showContent ? 'lg:justify-center' : 'lg:justify-start',
+            )
+          "
+        >
+          <span :class="cn(isItemActive ? 'menu-item-icon-active' : 'menu-item-icon-inactive')">
+            <component :is="nav.icon" class="size-6 stroke-[1.5px]" />
+          </span>
+          <span v-if="showContent" class="menu-item-text">{{ nav.name }}</span>
+        </RouterLink>
+        <button
+          v-if="showContent"
+          type="button"
+          :aria-expanded="isOpen"
+          :aria-label="isOpen ? `Tutup submenu ${nav.name}` : `Buka submenu ${nav.name}`"
+          class="group flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-gray-500 transition hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-gray-300"
+          @click="emit('toggle')"
+        >
+          <ChevronDownIcon
+            :class="
+              cn(
+                'h-5 w-5 transition-transform duration-200',
+                isOpen ? 'rotate-180 text-brand-500' : '',
+              )
+            "
+          />
+        </button>
+      </div>
+      <CollapsibleContent>
+        <SidebarSubmenuList
+          :items="nav.subItems"
+          :groups="nav.subItemGroups"
+          :pathname="pathname"
+        />
+      </CollapsibleContent>
+    </Collapsible>
+    <Collapsible v-else-if="hasSubItems" :open="isPanelOpen" @update:open="emit('toggle')">
       <CollapsibleTrigger
         :class="
           cn(
@@ -70,14 +125,11 @@ const isPanelOpen = computed(() => props.showContent && props.isOpen)
         />
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <ul class="ms-9 mt-2 space-y-1">
-          <SidebarSubmenuItem
-            v-for="subItem in nav.subItems"
-            :key="subItem.name"
-            :sub-item="subItem"
-            :is-active="isSubItemActive(subItem.path)"
-          />
-        </ul>
+        <SidebarSubmenuList
+          :items="nav.subItems"
+          :groups="nav.subItemGroups"
+          :pathname="pathname"
+        />
       </CollapsibleContent>
     </Collapsible>
     <RouterLink

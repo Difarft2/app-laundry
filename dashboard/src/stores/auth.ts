@@ -4,6 +4,8 @@ import { dashboardRoleFromRoles, roleLabel } from '@/constants/roles'
 import { authApi } from '@/services/auth'
 import { clearToken, getToken, setToken } from '@/services/token'
 import { http } from '@/services/http'
+import { useBiV2Store } from '@/stores/biV2'
+import { useDashboardStore } from '@/stores/dashboard'
 import type { AuthUser, UpdatePasswordPayload, UpdateProfilePayload } from '@/types/auth'
 
 export const useAuthStore = defineStore('auth', () => {
@@ -28,11 +30,22 @@ export const useAuthStore = defineStore('auth', () => {
     delete: <T = unknown>(url: string) => http.delete<T>(url),
   }
 
+  /**
+   * Identitas akun menjadi kunci cache. Memanggil ini dengan akun berbeda
+   * membuang seluruh data dashboard dan BI V2 milik akun sebelumnya.
+   */
+  const bindAccountStores = (): void => {
+    const key = user.value ? String(user.value.id) : null
+    useDashboardStore().beginAccount(key)
+    useBiV2Store().beginAccount(key)
+  }
+
   const applySession = (accessToken: string, remember: boolean, nextUser: AuthUser) => {
     setToken(accessToken, remember)
     token.value = accessToken
     user.value = nextUser
     initialized.value = true
+    bindAccountStores()
   }
 
   const clearSession = () => {
@@ -40,6 +53,7 @@ export const useAuthStore = defineStore('auth', () => {
     token.value = null
     user.value = null
     initialized.value = false
+    bindAccountStores()
   }
 
   async function login(email: string, password: string, remember: boolean) {
@@ -47,7 +61,21 @@ export const useAuthStore = defineStore('auth', () => {
 
     try {
       const response = await authApi.login({ email, password })
-      applySession(response.data.access_token, remember, response.data.user)
+
+      // Buang konteks lama sebelum token baru dipasang.
+      clearSession()
+      setToken(response.data.access_token, remember)
+      token.value = response.data.access_token
+
+      // Role dan permission selalu diambil ulang dari backend setelah login.
+      let nextUser = response.data.user
+      try {
+        nextUser = await authApi.me()
+      } catch {
+        // Token hasil login tetap valid; profil dari response dipakai sebagai fallback.
+      }
+
+      applySession(response.data.access_token, remember, nextUser)
       return response
     } finally {
       loggingIn.value = false
@@ -62,10 +90,19 @@ export const useAuthStore = defineStore('auth', () => {
 
     initialized.value = true
 
-    if (!token.value) return
+    if (!token.value) {
+      bindAccountStores()
+      return
+    }
+
+    const tokenAtStart = token.value
 
     try {
-      user.value = await authApi.me()
+      const nextUser = await authApi.me()
+      // Jangan terapkan response lama bila sesi sudah berganti selama request.
+      if (token.value !== tokenAtStart) return
+      user.value = nextUser
+      bindAccountStores()
     } catch {
       clearSession()
       initialized.value = true
@@ -74,7 +111,13 @@ export const useAuthStore = defineStore('auth', () => {
 
   async function refreshUser(): Promise<AuthUser | null> {
     if (!token.value) return null
-    user.value = await authApi.me()
+    const tokenAtStart = token.value
+    const nextUser = await authApi.me()
+    if (token.value !== tokenAtStart) return user.value
+
+    const previousId = user.value?.id
+    user.value = nextUser
+    if (previousId !== nextUser.id) bindAccountStores()
     return user.value
   }
 

@@ -6,6 +6,7 @@ use App\Models\Layanan;
 use App\Models\Pesanan;
 use App\Models\User;
 use App\Models\V2\DiscountAllocation;
+use App\Services\Order\OrderStatusFlow;
 use App\Services\V2\Customer\CustomerService;
 use App\Services\V2\Payment\PaymentAttemptService;
 use App\Services\V2\Region\RegionService;
@@ -25,13 +26,6 @@ use Illuminate\Validation\ValidationException;
  */
 final class OrderService
 {
-    /** Main status flow only; siap_diambil lives in sub_status. */
-    private const FLOW = [
-        'menunggu' => ['diproses', 'dibatalkan'],
-        'diproses' => ['finishing'],
-        'finishing' => ['selesai'],
-    ];
-
     /**
      * Authenticated roles allowed to confirm dropoff and outlet pickups.
      * Owner supervises/corrects, Admin and Karyawan operate the outlet;
@@ -40,6 +34,7 @@ final class OrderService
     private const OUTLET_ROLES = ['owner', 'admin', 'karyawan'];
 
     public function __construct(
+        private readonly OrderStatusFlow $flow,
         private readonly BiClock $clock,
         private readonly BiNumberService $numbers,
         private readonly DiscountAllocator $allocator,
@@ -316,7 +311,7 @@ final class OrderService
                 return $locked->refresh();
             }
 
-            if (! isset(self::FLOW[$current]) || ! in_array($target, self::FLOW[$current], true)) {
+            if (! $this->flow->canChangeMain($current, $target)) {
                 throw new OrderException("Transisi status {$current} ke {$target} tidak diizinkan.");
             }
 

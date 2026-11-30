@@ -72,23 +72,26 @@ return new class extends Migration
      */
     private function restoreEstimasiHari(): void
     {
-        if (Schema::hasColumn('waktu_layanan', 'estimasi_hari')) {
-            return;
+        if (! Schema::hasColumn('waktu_layanan', 'estimasi_hari')) {
+            Schema::table('waktu_layanan', function (Blueprint $table): void {
+                $table->unsignedSmallInteger('estimasi_hari')->nullable()->after('nama_waktu');
+            });
         }
-
-        Schema::table('waktu_layanan', function (Blueprint $table): void {
-            $table->unsignedSmallInteger('estimasi_hari')->nullable()->after('nama_waktu');
-        });
 
         $columns = ['id_waktu_layanan'];
         if (Schema::hasColumn('waktu_layanan', 'estimasi_max_jam')) {
             $columns[] = 'estimasi_max_jam';
         }
 
+        // `waktu_layanan` uses `id_waktu_layanan` as its primary key, so
+        // chunkById() (which assumes `id`) cannot be used here. chunk() with an
+        // explicit order also tolerates a partially applied migration where
+        // the column already exists but is still nullable.
         DB::table('waktu_layanan')
             ->select($columns)
             ->whereNull('estimasi_hari')
-            ->chunkById(200, static function ($rows): void {
+            ->orderBy('id_waktu_layanan')
+            ->chunk(200, static function ($rows): void {
                 foreach ($rows as $row) {
                     $maxHours = (int) ($row->estimasi_max_jam ?? 0);
                     $hari = $maxHours > 0 ? (int) ceil($maxHours / 24) : 1;

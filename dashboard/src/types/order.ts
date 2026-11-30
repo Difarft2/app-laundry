@@ -9,17 +9,31 @@ export type OrderStatus =
   | 'selesai'
   | 'dibatalkan'
 
+export type ProcessStatus = 'menunggu' | 'pencucian' | 'pengeringan' | 'finishing' | 'selesai'
+
+export type ServiceFinishing = 'lipat' | 'setrika' | 'tanpa_finishing'
+
 export interface OrderCustomer {
   nama: string
   no_hp: string
   alamat: string | null
 }
 
+export interface ProcessStatusHistory {
+  status_sebelumnya: string | null
+  status_selanjutnya: string
+  keterangan: string | null
+  tanggal_perubahan: string
+  user: string | null
+}
+
 export interface OrderProcess {
   id_proses_laundry: number
-  status_proses: string
+  status_proses: ProcessStatus
   mulai_proses: string | null
   selesai_proses: string | null
+  petugas?: string | null
+  riwayat_proses?: ProcessStatusHistory[]
 }
 
 export interface OrderDetail {
@@ -31,6 +45,7 @@ export interface OrderDetail {
   satuan: 'kg' | 'pcs'
   subtotal: number
   catatan: string | null
+  jenis_finishing?: ServiceFinishing | null
   proses_laundry: OrderProcess | null
 }
 
@@ -68,6 +83,7 @@ export interface Order {
   pembayaran?: Payment[]
   detail_pesanan?: OrderDetail[]
   riwayat_status?: OrderStatusHistory[]
+  riwayat_proses?: ProcessStatusHistory[]
   antar_jemput?: OrderDeliveryTask[]
   created_at: string
   updated_at: string
@@ -110,6 +126,7 @@ export interface CreateOrderPayload {
 
 export interface UpdateOrderStatusPayload {
   status_pesanan: OrderStatus
+  status_proses?: ProcessStatus
   keterangan?: string | null
 }
 

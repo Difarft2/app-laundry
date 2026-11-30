@@ -1,3 +1,4 @@
+import { emitOperationalChange } from './data-events'
 import { http } from './http'
 import type {
   CreatePaymentPayload,
@@ -35,6 +36,7 @@ export const paymentsApi = {
       idempotency_key: payload.idempotency_key || crypto.randomUUID(),
     }
     const { data } = await http.post<PaymentResponse>('/payments', dataToSend)
+    emitOperationalChange('payments')
     return data.data
   },
 }

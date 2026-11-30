@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { emitSessionEvent } from './session-events'
 import { clearToken, getToken } from './token'
 
 /**
@@ -36,13 +37,13 @@ http.interceptors.response.use(
     const isLoginRequest = url.includes('/auth/login')
 
     // Token tidak valid/kedaluwarsa: bersihkan sesi dan minta login kembali.
+    // Redirect dilakukan oleh penangan sesi pusat tanpa hard reload.
     if (status === 401 && !isLoginRequest) {
       clearToken()
-
-      if (!window.location.pathname.startsWith('/signin')) {
-        const redirect = encodeURIComponent(`${window.location.pathname}${window.location.search}`)
-        window.location.assign(`/signin?redirect=${redirect}&expired=1`)
-      }
+      emitSessionEvent('expired')
+    } else if (status === 403) {
+      // Akses ditolak: cache akun lama tidak boleh dipakai sebagai fallback.
+      emitSessionEvent('access-denied')
     }
 
     return Promise.reject(error)

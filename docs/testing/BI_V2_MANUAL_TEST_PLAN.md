@@ -641,3 +641,50 @@ Setiap skenario memiliki: ID, fitur/tujuan, peran, prasyarat & data demo, langka
 - Dokumen ini **hanya rencana**. Belum ada eksekusi, belum ada PASS, dan belum ada sign-off.
 - Jangan menjalankan migrasi/seeders di luar `mysql/laundry_phase1_test`; jangan reset, clean, force push, hapus stash, merge ke `develop/main`, mulai API V3/payment gateway, atau mengubah implementasi/PRD/keputusan Owner.
 - Hentikan eksekusi dan tanya Owner jika menemukan salah satu dari: angka uang/KPI tidak dapat direkonsiliasi, permission bypass, aktor completion tidak sesuai, atau data uji mulai mencemari agregat di luar skenario.
+
+---
+
+## 8. Lampiran — Pemetaan Dataset Development Demo (DRAFT)
+
+Lampiran ini hanya menunjukkan data awal dan angka referensi. Ia **tidak** mengubah status DRAFT/DEFERRED dan **tidak** mencatat PASS/FAIL.
+
+Dataset berada pada `APP_ENV=local`, MySQL `127.0.0.1:3306`, database `laundry`, branch `develop`, identitas `pemuda-laundry-demo-v1`. Rencana historis tetap menyebut `testing`/`laundry_phase1_test`/`a3fabce`; selisih ini sengaja tidak ditimpa. Formula dan angka lengkap ada di `BI_DEMO_DATA_LINEAGE.md`.
+
+| ID | Rekam/data awal yang tersedia | Catatan pemakaian |
+|---|---|---|
+| BI2-01 | November: F-04 138.600, F-05 218.600, F-14 -128.400 | Dashboard owner di-smoke `200` |
+| BI2-02 | 54 order, 195 status history, 47 proses | Dashboard operasional admin/karyawan `200` |
+| BI2-03 | 16 task; kurir id 4, kurir2 id 5; task 14 untuk kurir2 | Dashboard kurir `200`; dashboard owner oleh kurir `403` |
+| BI2-04 | `/kpi/definitions` mengembalikan 95 definisi | Q-O13 tetap perlu keputusan resmi |
+| BI2-05 | Payment 48/50/51/54 vs payment 49; refund `DEMO-REF-004`; F-22 79.500 | Perbandingan independen vs `KpiService`: 0 mismatch |
+| BI2-06 | Rentang 2026-06…2026-11 tersedia; tiap bulan punya order | Tidak ada bulan kosong; gunakan rentang di luar dataset untuk penyebut nol |
+| BI2-07 | 5 akun dengan permission berbeda | Akun negatif `UAT-*` belum ada; BI2-07 sebagian DEFERRED |
+| BI2-08 | 14 definisi RPT, `/reports` `200` | Filter dinamis mengikuti katalog |
+| BI2-09 | Periode custom tersedia; rentang invalid bisa diuji langsung | Tidak perlu data tambahan |
+| BI2-10 | RPT-01 summary, drill-down, ekspor PDF `200` (884.785 bytes) | Paritas summary/detail perlu diperiksa Owner |
+| BI2-11 | Order 46–53; reconciliation dengan piutang 70.000/50.000/75.000/56.000/12.600 | RPT-02/RPT-03 data tersedia |
+| BI2-12 | 23 expense; `DEMO-EXP-M004` dibatalkan, `DEMO-EXP-M008` void, `A015` berlaku | Q-12.5/Q-O9 bukti masih fiktif |
+| BI2-13 | 12 order diskon, 54 alokasi presisi | Satu layanan per nota; Q-O12 belum diputuskan |
+| BI2-14 | 5 refund; `DEMO-REF-004` `expired_funds` Rp75.000 dengan bukti fiktif | Q-O9 belum dijawab |
+| BI2-15 | 17 layanan, 54 detail, `kg` dan `pcs` | Satuan berbeda tidak digabung |
+| BI2-16 | 24 pelanggan, kohort first-order 2026-06/07/08/11; 3 review | Jam terkontrol `[BLOKIR]`; angka created_at-only bukan C-05 final |
+| BI2-17 | 16 task, 7 wilayah, 80 riwayat task, expense otomatis | RPT-09 data tersedia |
+| BI2-18 | Order 49 `finishing` + `siap_diambil`, 2 finishing lain | Label legacy tidak dipakai sebagai status utama |
+| BI2-19 | F-14 November -128.400 | Label “Selisih Pendapatan dan Pengeluaran” sesuai katalog |
+| BI2-20 | Order 42 void, task 15 void, `DEMO-EXP-M008` void, refund 5 ditolak | `/audit/void` `200` |
+| BI2-21 | Payment 45 pending, 46 expired, 47 rejected, 48 retry; 108 event | Tidak ada attempt `reopened`; satuan count vs rupiah harus dibaca terpisah |
+| BI2-22 | A015 berlaku walau task void; A016 dibatalkan; M004 dibatalkan | RPT-14 `200` |
+| BI2-23 | RPT-01 drill-down sudah `200` | Paritas 14 laporan belum dijalankan satu per satu |
+| BI2-24 | `403` kurir, `429` throttle login | Envelope/error UI tetap diverifikasi Owner |
+| BI2-25 | `/payments` `200`, payment idempotency key & attempt unik | Pencarian non-numerik masih tercatat Q-O7 |
+| BI2-26 | Pending/expired/rejected/retry tersedia; tidak ada reopened | Q-O11/Q-O18 mengikat expiry & scheduler |
+| BI2-27 | Refund 001 dibayarkan, 002 diajukan, 003 disetujui, 004 expired_funds, 005 ditolak | Bukti Q-O9 fiktif |
+| BI2-28 | 6 kategori, 23 expense, 25 riwayat status | Aksi koreksi/void belum dijalankan seeder |
+| BI2-29 | Review id 1 `perlu_ditinjau` (order 52), id 2 disetujui, id 3 ditolak | HP ambigu `081377700077` |
+| BI2-30 | 7 region hierarkis, 1 `region_import` | Berkas master resmi `[EXT]` belum ada |
+| BI2-31 | 110 audit trail; endpoint audit/void/refund/attempt/expense-status `200` | Immutability dan filter lanjutan Q-O16 belum diuji |
+| BI2-32 | Hanya ekspor RPT-01 PDF yang di-smoke | Matriks 140 request belum dijalankan; tmp/kuota Q-O15 belum diputuskan |
+| BI2-33 | Role kurir/karyawan tidak punya `bi.export` | Ekspor ditolak belum di-smoke; perlu token role tersebut |
+| BI2-34 | Tidak ada fixture khusus | `[EXT]` tmp/gagal tulis dan format invalid masih perlu simulasi |
+| BI2-35 | Status enum aktual, UTC vs Asia/Jakarta, pagination/selector/pencarian tercatat | Q-O4…Q-O7 tetap terbuka |
+

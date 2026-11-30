@@ -60,12 +60,26 @@ class OrderResource extends JsonResource
                     'satuan' => $detail->satuan,
                     'subtotal' => (float) $detail->subtotal,
                     'catatan' => $detail->catatan,
+                    'jenis_finishing' => $detail->layanan?->jenis_finishing,
 
                     'proses_laundry' => $detail->prosesLaundry ? [
                         'id_proses_laundry' => $detail->prosesLaundry->id_proses_laundry,
                         'status_proses' => $detail->prosesLaundry->status_proses,
                         'mulai_proses' => $detail->prosesLaundry->mulai_proses,
                         'selesai_proses' => $detail->prosesLaundry->selesai_proses,
+                        'petugas' => $detail->prosesLaundry->user?->name,
+                        'riwayat_proses' => $detail->prosesLaundry->relationLoaded('riwayatProses')
+                            ? $detail->prosesLaundry->riwayatProses
+                                ->sortBy('tanggal_perubahan')
+                                ->values()
+                                ->map(fn ($riwayat) => [
+                                    'status_sebelumnya' => $riwayat->status_sebelumnya,
+                                    'status_selanjutnya' => $riwayat->status_selanjutnya,
+                                    'keterangan' => $riwayat->keterangan,
+                                    'tanggal_perubahan' => $riwayat->tanggal_perubahan,
+                                    'user' => $riwayat->user?->name,
+                                ])
+                            : [],
                     ] : null,
                 ])
             ),

@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { emitSessionEvent } from './session-events'
 import { clearToken, getToken } from './token'
 
 /**
@@ -41,11 +42,9 @@ httpV2.interceptors.response.use(
 
     if (status === 401 && !isLoginRequest) {
       clearToken()
-
-      if (!window.location.pathname.startsWith('/signin')) {
-        const redirect = encodeURIComponent(`${window.location.pathname}${window.location.search}`)
-        window.location.assign(`/signin?redirect=${redirect}&expired=1`)
-      }
+      emitSessionEvent('expired')
+    } else if (status === 403) {
+      emitSessionEvent('access-denied')
     }
 
     return Promise.reject(error)
