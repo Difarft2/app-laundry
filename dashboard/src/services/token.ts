@@ -5,7 +5,7 @@
  * selain itu di sessionStorage agar sesi berakhir saat tab ditutup.
  */
 
-const TOKEN_KEY = 'pemuda_laundry.token'
+export const TOKEN_KEY = 'pemuda_laundry.token'
 const REMEMBER_KEY = 'pemuda_laundry.remember'
 
 export const getToken = (): string | null =>

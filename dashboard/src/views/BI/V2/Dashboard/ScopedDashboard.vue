@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
+import { useAutoRefresh } from '@/composables/useAutoRefresh'
 import PageBreadcrumb from '@/components/common/PageBreadcrumb.vue'
 import AdminLayout from '@/components/layout/AdminLayout.vue'
 import BiMetricGrid from '@/components/main/bi/v2/BiMetricGrid.vue'
@@ -38,6 +39,13 @@ const load = (force = false): void => {
 
 onMounted(() => load())
 watch(() => props.scope, () => load())
+
+useAutoRefresh({
+  intervalMs: 30_000,
+  refresh: async () => {
+    await store.loadDashboard(props.scope, true)
+  },
+})
 </script>
 
 <template>

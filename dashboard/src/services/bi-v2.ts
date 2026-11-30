@@ -1,3 +1,4 @@
+import { emitOperationalChange, type OperationalScope } from './data-events'
 import { httpV2 } from './http-v2'
 import { isBooleanColumnKey } from '@/components/main/bi/v2/format'
 import type {
@@ -518,8 +519,18 @@ const get = async <T>(url: string, params?: BiFilters): Promise<T> => {
   return unwrap<T>(response.data)
 }
 
+const scopeOfMutation = (url: string): OperationalScope => {
+  if (url.startsWith('/payments')) return 'payments'
+  if (url.startsWith('/refunds')) return 'refunds'
+  if (url.startsWith('/expenses') || url.startsWith('/expense-categories')) return 'expenses'
+  if (url.startsWith('/customers')) return 'customers'
+  if (url.startsWith('/regions')) return 'regions'
+  return 'master'
+}
+
 const post = async <T>(url: string, data?: BiRow): Promise<T> => {
   const response = await httpV2.post<unknown>(url, data ?? {})
+  emitOperationalChange(scopeOfMutation(url))
   return unwrap<T>(response.data)
 }
 

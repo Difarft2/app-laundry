@@ -32,6 +32,7 @@ import {
   mapQueue,
   mapTasks,
 } from '@/components/main/dashboard/laundry/mapping'
+import { useAutoRefresh } from '@/composables/useAutoRefresh'
 import { deliveryApi } from '@/services/delivery'
 import { normalizeApiError } from '@/services/http'
 import { CameraIcon } from '@/icons/layout'
@@ -47,6 +48,12 @@ const reviewBusy = ref<number | null>(null)
 
 onMounted(() => {
   void dashboard.load()
+})
+
+useAutoRefresh({
+  intervalMs: 30_000,
+  enabled: () => auth.isAuthenticated,
+  refresh: () => dashboard.refresh(),
 })
 
 /**

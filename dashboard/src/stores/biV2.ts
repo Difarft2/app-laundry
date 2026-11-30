@@ -1,7 +1,9 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { biV2Api } from '@/services/bi-v2'
+import { onOperationalChange } from '@/services/data-events'
 import { normalizeV2ApiError } from '@/services/http-v2'
+import { onSessionEvent } from '@/services/session-events'
 import type { BiDashboardScope, BiFilterValue, BiFilters, BiPeriod } from '@/types/bi-v2'
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
@@ -41,6 +43,7 @@ export const useBiV2Store = defineStore('biV2', () => {
   const from = ref('')
   const to = ref('')
   const filters = ref<BiFilters>({})
+  const accountKey = ref<string | null>(null)
 
   const data = ref<Record<string, unknown>>({})
   const loading = ref<Record<string, boolean>>({})
@@ -213,7 +216,32 @@ export const useBiV2Store = defineStore('biV2', () => {
       force,
     )
 
+  /**
+   * Seluruh cache BI V2 mengikuti akun aktif. Filter dan cache lama dibuang
+   * ketika sesi berganti agar tidak ada angka dari akun sebelumnya.
+   */
+  const beginAccount = (key: string | null): void => {
+    if (accountKey.value === key) return
+    accountKey.value = key
+    data.value = {}
+    errors.value = {}
+    loaded.value = {}
+    loading.value = {}
+    resetFilters()
+  }
+
+  onOperationalChange(() => invalidateAll())
+
+  onSessionEvent((event) => {
+    if (event === 'access-denied') {
+      invalidateAll()
+      return
+    }
+    beginAccount(null)
+  })
+
   return {
+    accountKey,
     period,
     from,
     to,
@@ -236,6 +264,7 @@ export const useBiV2Store = defineStore('biV2', () => {
     setFilter,
     setFilters,
     resetFilters,
+    beginAccount,
     invalidate,
     invalidateAll,
     invalidatePrefix,
