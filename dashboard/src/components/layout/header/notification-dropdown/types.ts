@@ -1,9 +1,17 @@
+import type { DashboardActivityApi } from '@/services/dashboard'
+
+export type NotificationStatus = 'unread' | 'read'
+
+export type NotificationType = DashboardActivityApi['type']
+
 export interface NotificationItem {
   id: string
+  type: NotificationType
   name: string
-  avatar: string
   action: string
   project: string
   time: string
-  status: 'online' | 'offline' | 'busy'
+  status: NotificationStatus
+  user?: string | null
+  role?: string | null
 }
