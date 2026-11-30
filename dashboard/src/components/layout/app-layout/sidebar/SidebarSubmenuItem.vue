@@ -23,7 +23,8 @@ defineProps<SidebarSubmenuItemProps>()
         )
       "
     >
-      {{ subItem.name }}
+      <component :is="subItem.icon" class="size-5 shrink-0 stroke-[1.5px]" />
+      <span class="min-w-0 flex-1">{{ subItem.name }}</span>
       <span class="ms-auto flex items-center gap-1">
         <span
           v-if="subItem.new"

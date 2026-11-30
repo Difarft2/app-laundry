@@ -39,6 +39,12 @@ export const ROLE_OPTIONS: RoleOption[] = [
   },
 ]
 
+/**
+ * Role yang tidak boleh melihat menu maupun membuka halaman BI V2.
+ * Dipakai oleh sidebar dan router guard agar menu dan akses tetap konsisten.
+ */
+export const BI_V2_DENIED_ROLES: readonly ApiRole[] = ['karyawan', 'kurir']
+
 const roleMap = new Map(ROLE_OPTIONS.map((role) => [role.value, role]))
 
 export const isApiRole = (value: string): value is ApiRole => roleMap.has(value as ApiRole)
