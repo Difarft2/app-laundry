@@ -11,7 +11,6 @@ use App\Models\MetodePembayaran;
 use App\Models\Pembayaran;
 use App\Models\Pengeluaran;
 use App\Models\Pesanan;
-use App\Models\ProsesLaundry;
 use App\Models\RiwayatAntarJemput;
 use App\Models\RiwayatProsesLaundry;
 use App\Models\RiwayatStatusPesanan;
@@ -217,9 +216,13 @@ class DashboardController extends Controller
                 ->sum('jumlah');
         }
 
-        $queueWashing = (int) ProsesLaundry::where('status_proses', 'menunggu')->count();
-        $washingInProgress = (int) ProsesLaundry::where('status_proses', 'pencucian')->count();
-        $finishing = (int) ProsesLaundry::whereIn('status_proses', ['pengeringan', 'finishing'])->count();
+        // Metrik antrean mengikuti status pesanan yang dipakai daftar antrean
+        // dan katalog Core V2, bukan tabel proses yang bisa tertinggal.
+        $queueWashing = (int) (clone $ordersQuery)->where('status_pesanan', 'menunggu')->count();
+        $washingInProgress = (int) (clone $ordersQuery)->where('status_pesanan', 'diproses')->count();
+        $finishing = (int) (clone $ordersQuery)
+            ->whereIn('status_pesanan', ['finishing', 'siap_diambil'])
+            ->count();
 
         $activeEmployees = (int) User::role('karyawan')->where('status', 'active')->count();
         $activeCouriers = (int) User::role('kurir')->where('status', 'active')->count();

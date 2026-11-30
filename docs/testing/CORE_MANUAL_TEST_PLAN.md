@@ -633,3 +633,49 @@ Setiap skenario memuat: ID, fitur/tujuan, role, prasyarat & data demo, langkah b
 - Dokumen ini **hanya rencana**. Belum ada eksekusi, PASS, atau sign-off.
 - Setelah skenario Core selesai dan temuan dicatat, lanjutkan ke `BI_V2_MANUAL_TEST_PLAN.md`.
 - Jangan menjalankan migrasi/seeder di luar DB testing yang diotorisasi; jangan reset/clean/force push/hapus stash; jangan merge; jangan mulai API V3/payment gateway; jangan mengubah kode, PRD, atau keputusan Owner.
+
+---
+
+## 8. Lampiran — Pemetaan Dataset Development Demo (DRAFT)
+
+Lampiran ini hanya menunjukkan data awal yang bisa dipakai Owner. Ia **tidak** mengubah status DRAFT/DEFERRED mana pun dan **tidak** mencatat hasil eksekusi.
+
+Dataset berada pada `APP_ENV=local`, MySQL `127.0.0.1:3306`, database `laundry`, branch `develop`, identitas `pemuda-laundry-demo-v1`. Rencana historis di atas masih menyebut `APP_ENV=testing`, `mysql/laundry_phase1_test`, dan commit `a3fabce`; perbedaan ini sengaja tidak ditimpa. Detail lengkap ada di `DEVELOPMENT_DEMO_DATA_GUIDE.md`.
+
+| ID | Rekam/data awal yang tersedia | Catatan pemakaian |
+|---|---|---|
+| CORE-01 | 5 akun: owner/admin/karyawan/kurir/kurir2 | `/auth/me` dan dashboard V1/V2 sudah di-smoke; kurir ditolak `403` pada dashboard owner |
+| CORE-02 | 17 `layanan`, 3 `waktu_layanan` | Master dibuat seeder bawaan; `estimasi_hari` tetap terisi |
+| CORE-03 | 3 metode (`tunai`, `transfer_bank`, `qris`), `app_settings` 1 baris | `app_settings` tidak diubah seeder demo |
+| CORE-04 | `users=5`, `roles=4`, `model_has_roles=5` | Tidak ada akun persetujuan/new-user; `user_permission_overrides=0`; Q-C1 masih berlaku |
+| CORE-05 | Order kiloan dengan `satuan=kg`, mis. `DEMO-ORD-202611-046` | `detail_pesanan.jumlah` 5–12 kg; validasi request 5 kg perlu diuji lewat form/API, bukan hanya data statis |
+| CORE-06 | `DEMO-ORD-202611-052` (`customer_id=NULL`), 12 order berdiskon | Satu layanan per nota sesuai keputusan Owner; Q-C5/Q-O12 belum tertutup |
+| CORE-07 | `DEMO-ORD-202611-046`, `049`, `050` | Detail, lookup, struk, dan antrean memakai status aktual |
+| CORE-08 | Status: 2 menunggu, 2 diproses, 2 finishing, 43 selesai, 5 batal | `DEMO-ORD-202611-049` memakai `sub_status=siap_diambil` dengan status utama `finishing` |
+| CORE-09 | 47 `proses_laundry`, 227 riwayat proses | Menu `/laundry-process` tetap tercatat 404/Q-C2 |
+| CORE-10 | `DEMO-ORD-202611-050` selesai via delivery; `049` finishing | Aktor completion mengikuti `fulfillment_type`; Q-C4 tetap perlu keputusan |
+| CORE-11 | `DEMO-ORD-202606-006`, `202607-018`, `202609-030`, `202610-042`, `202611-051` | `202610-042` juga memiliki `void_at` |
+| CORE-12 | Task 11 `DEMO-LAND-045`, task 12 `DEMO-LAND-046`; task 13–16 internal | Landing key `[EXT]` belum dikonfirmasi |
+| CORE-13 | Task 11 `menunggu_verifikasi`, task 12 `menunggu` | Belum ada task landing yang sudah diverifikasi/ditolak; verifikasi akan mengubah data demo |
+| CORE-14 | Task 13 kurir id 4, task 14 kurir2 id 5, task 15 kurir id 4, task 16 kurir2 id 5 | Dua akun kurir tersedia untuk uji scope |
+| CORE-15 | Task 13 `menuju_lokasi`, 14 `ditugaskan`, 15 `selesai` (void), 16 `gagal` | Status mengikuti enum aktual antar-jemput |
+| CORE-16 | Task 15 → `DEMO-EXP-A015` Rp17.000; task 16 → `DEMO-EXP-A016` Rp13.000 `dibatalkan` | Hubungan lewat `source_type=antar_jemput`, `source_id` |
+| CORE-17 | Task 15 `void_at` terisi, expense A015 tetap `berlaku` | Contoh independensi status task dan biaya |
+| CORE-18 | `kurir@kurir.com` vs `kurir2@kurir.com` | Uji akses task orang lain; jangan lupa jeda login karena `throttle:5,1` |
+| CORE-19 | `DEMO-ORD-202607-018` dengan `DEMO-PAY-017-A/B` (DP + pelunasan) | Riwayat pembayaran V1/V2 tersedia |
+| CORE-20 | `DEMO-PAY-049-A` diterima Rp48.200, applied Rp43.200, kembalian Rp5.000; `DEMO-PAY-052-A` DP Rp5.400 | Idempotensi perlu diuji lewat request baru |
+| CORE-21 | `DEMO-PAY-045-A` QRIS `menunggu`; `DEMO-PAY-046-A` transfer `kedaluwarsa` | Tidak ada record `reopened`; jam/scheduler Q-C6/Q-C8 belum diputuskan |
+| CORE-22 | `DEMO-PAY-047-A` `dibatalkan` → `DEMO-PAY-047-B` `berhasil`, `parent_attempt_id=47` | Anti double count: hanya attempt B yang `amount_applied` |
+| CORE-23 | `DEMO-ORD-202611-051` batal dengan `DEMO-PAY-050-A` Rp75.000 `berhasil` | Masuk F-05, tidak masuk F-04 |
+| CORE-24 | 11 expense manual (`DEMO-EXP-M001`…`M011`) | Q-C12 hard delete V1 masih perlu keputusan |
+| CORE-25 | `DEMO-EXP-M004` `dibatalkan`; `DEMO-EXP-M008` `void_at` terisi | `duplicate_key` tersedia untuk uji duplikat |
+| CORE-26 | 12 expense otomatis dengan `duplicate_key=antar_jemput:{id}:biaya_aktual` | A015 berlaku, A016 dibatalkan |
+| CORE-27 | A015/A016/M004/M008 dan 25 `expense_status_histories` | Flag one-way perlu diverifikasi lewat aksi, bukan hanya data |
+| CORE-28 | 4 role, 65 permission, 131 grant | `kurir` → dashboard owner menghasilkan `403`; Q-C1 tetap ada |
+| CORE-29 | `user_permission_overrides=0` | Tidak ada fixture override; skenario tetap DEFERRED sesuai rencana |
+| CORE-30 | `DEMO-ORD-202611-049` (`finishing` + `siap_diambil`), order V1 selesai | Q-C3/Q-C12 belum dijawab |
+| CORE-31 | `403` pada dashboard owner oleh kurir; `429` pernah teramati saat login cepat | Envelope V2 dan timestamp perlu dicek langsung |
+| CORE-32 | Task 11/12 dengan `DEMO-LAND-045/046`, sumber `landing` | Tracking publik tidak disiapkan; `[EXT]` landing key belum ada |
+| CORE-33 | Dataset sengaja penuh; tidak dibuat akun/filter kosong | State empty bisa dipicu dengan filter tanpa hasil, tanpa menambah data |
+| CORE-34 | Dashboard V1 owner/admin/karyawan/kurir di-smoke `200` | Regresi UI tetap dilakukan Owner |
+
