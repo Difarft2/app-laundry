@@ -32,7 +32,7 @@ final class PermissionAndCompatibilityTest extends V2TestCase
             );
         }
 
-        $this->assertSame(62, $v2Routes);
+        $this->assertSame(107, $v2Routes);
 
         $expected = [
             ['GET', 'api/v2/kpi/definitions', 'permission:bi.dashboard.view'],
@@ -57,7 +57,7 @@ final class PermissionAndCompatibilityTest extends V2TestCase
             ['POST', 'api/v2/refunds', 'permission:bi.refunds.request'],
             ['POST', 'api/v2/refunds/{refund}/approve', 'permission:bi.refunds.approve'],
             ['POST', 'api/v2/refunds/{refund}/reject', 'permission:bi.refunds.approve'],
-            ['POST', 'api/v2/refunds/{refund}/pay', 'permission:bi.refunds.approve'],
+            ['POST', 'api/v2/refunds/{refund}/pay', 'permission:bi.refunds.pay'],
             ['POST', 'api/v2/refunds/{refund}/void', 'permission:bi.refunds.approve'],
 
             ['GET', 'api/v2/expenses', 'permission:bi.expenses.view'],
@@ -106,6 +106,56 @@ final class PermissionAndCompatibilityTest extends V2TestCase
             ['GET', 'api/v2/reports/{report}/drilldown', 'permission:bi.reports.operational.view'],
             ['GET', 'api/v2/reports/{report}', 'permission:bi.reports.operational.view'],
             ['GET', 'api/v2/reports/{report}/export', 'permission:bi.export'],
+
+            ['GET', 'api/v2/finance/cash-accounts', 'permission:bi.finance.transactions.view|bi.finance.cash_accounts.manage'],
+            ['POST', 'api/v2/finance/cash-accounts', 'permission:bi.finance.cash_accounts.manage'],
+            ['PATCH', 'api/v2/finance/cash-accounts/{cashAccount}', 'permission:bi.finance.cash_accounts.manage'],
+            ['POST', 'api/v2/finance/cash-accounts/{cashAccount}/opening-balance', 'permission:bi.finance.opening_balance.create'],
+            ['POST', 'api/v2/finance/opening-balances/{openingBalance}/correct', 'permission:bi.finance.opening_balance.correct'],
+            ['GET', 'api/v2/finance/ledger', 'permission:bi.finance.transactions.view'],
+            ['GET', 'api/v2/finance/transfers', 'permission:bi.finance.transactions.view'],
+            ['POST', 'api/v2/finance/transfers', 'permission:bi.finance.transfer.create'],
+            ['GET', 'api/v2/finance/cash-receipts', 'permission:bi.finance.transactions.view'],
+            ['POST', 'api/v2/finance/cash-receipts', 'permission:bi.finance.cash_in.create'],
+            ['GET', 'api/v2/finance/categories', 'permission:bi.finance.transactions.view|bi.finance.categories.manage|bi.finance.cash_in.create|bi.finance.cash_out.create'],
+            ['GET', 'api/v2/finance/expenses/{expense}/payments', 'permission:bi.finance.transactions.view|bi.expenses.view'],
+            ['POST', 'api/v2/finance/expenses/{expense}/payments', 'permission:bi.finance.expense_payment.manage'],
+
+            ['GET', 'api/v2/finance/p3/dashboard', 'permission:bi.finance.dashboard.view|bi.finance.reports.view|bi.finance.transactions.view'],
+            ['GET', 'api/v2/finance/p3/revenue', 'permission:bi.finance.dashboard.view|bi.finance.reports.view|bi.finance.transactions.view'],
+            ['GET', 'api/v2/finance/p3/expenses', 'permission:bi.finance.dashboard.view|bi.finance.reports.view|bi.finance.transactions.view'],
+            ['GET', 'api/v2/finance/p3/profit-loss', 'permission:bi.finance.dashboard.view|bi.finance.reports.view|bi.finance.transactions.view'],
+            ['GET', 'api/v2/finance/p3/cash-flow', 'permission:bi.finance.dashboard.view|bi.finance.reports.view|bi.finance.transactions.view'],
+            ['GET', 'api/v2/finance/p3/reports', 'permission:bi.finance.dashboard.view|bi.finance.reports.view|bi.finance.transactions.view'],
+            ['GET', 'api/v2/finance/p3/reports/{report}/drilldown', 'permission:bi.finance.dashboard.view|bi.finance.reports.view|bi.finance.transactions.view'],
+            ['GET', 'api/v2/finance/p3/reports/{report}/export', 'permission:bi.finance.dashboard.view|bi.finance.reports.view|bi.finance.transactions.view'],
+            ['GET', 'api/v2/finance/p3/reports/{report}', 'permission:bi.finance.dashboard.view|bi.finance.reports.view|bi.finance.transactions.view'],
+
+            ['GET', 'api/v2/finance/p4/budgets', 'permission:bi.finance.budget.view'],
+            ['POST', 'api/v2/finance/p4/budgets', 'permission:bi.finance.budget.manage'],
+            ['GET', 'api/v2/finance/p4/targets', 'permission:bi.finance.target.view'],
+            ['POST', 'api/v2/finance/p4/targets', 'permission:bi.finance.target.manage'],
+            ['GET', 'api/v2/finance/p4/reconciliations', 'permission:bi.finance.reconciliation.view'],
+            ['POST', 'api/v2/finance/p4/reconciliations', 'permission:bi.finance.reconciliation.manage'],
+            ['PATCH', 'api/v2/finance/p4/reconciliations/{reconciliation}/status', 'permission:bi.finance.reconciliation.manage'],
+            ['GET', 'api/v2/finance/p4/expense-approvals', 'permission:bi.finance.expense_approval.view'],
+            ['POST', 'api/v2/finance/p4/expense-approvals/{expense}/submit', 'permission:bi.finance.expense_approval.request'],
+            ['POST', 'api/v2/finance/p4/expense-approvals/{approval}/decide', 'permission:bi.finance.expense_approval.decide'],
+
+            // P5 — Alerts, Service Performance, Periodic Summaries
+            ['GET', 'api/v2/finance/p5/alerts', 'permission:bi.finance.alerts.view'],
+            ['GET', 'api/v2/finance/p5/alerts/rules', 'permission:bi.finance.alerts.view'],
+            ['PATCH', 'api/v2/finance/p5/alerts/rules/{rule}', 'permission:bi.finance.alerts.configure'],
+            ['GET', 'api/v2/finance/p5/alerts/{alert}', 'permission:bi.finance.alerts.view'],
+            ['POST', 'api/v2/finance/p5/alerts/{alert}/read', 'permission:bi.finance.alerts.view'],
+            ['POST', 'api/v2/finance/p5/alerts/{alert}/acknowledge', 'permission:bi.finance.alerts.acknowledge'],
+            ['POST', 'api/v2/finance/p5/alerts/{alert}/dismiss', 'permission:bi.finance.alerts.dismiss'],
+            ['GET', 'api/v2/finance/p5/service-performance', 'permission:bi.finance.reports.view'],
+            ['GET', 'api/v2/finance/p5/service-performance/drilldown', 'permission:bi.finance.reports.view'],
+            ['GET', 'api/v2/finance/p5/summaries', 'permission:bi.finance.summaries.view'],
+            ['POST', 'api/v2/finance/p5/summaries/generate', 'permission:bi.finance.summaries.manage'],
+            ['GET', 'api/v2/finance/p5/summaries/{snapshot}', 'permission:bi.finance.summaries.view'],
+            ['POST', 'api/v2/finance/p5/summaries/{snapshot}/regenerate', 'permission:bi.finance.summaries.manage'],
         ];
 
         foreach ($expected as [$method, $uri, $permission]) {

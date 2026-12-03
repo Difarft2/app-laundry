@@ -247,3 +247,4 @@ require __DIR__.'/api/v2/logistics.php';
 require __DIR__.'/api/v2/audit.php';
 require __DIR__.'/api/v2/kpi.php';
 require __DIR__.'/api/v2/reports.php';
+require __DIR__.'/api/v2/finance.php';

@@ -110,7 +110,9 @@ class RefundController extends V2Controller
         $paid = $this->refunds->pay(
             $refund,
             $this->actor($request),
-            (string) $request->input('reference_number')
+            (string) $request->input('reference_number'),
+            (int) $request->input('cash_account_id'),
+            $request->input('idempotency_key') ? (string) $request->input('idempotency_key') : null
         );
 
         return $this->success(

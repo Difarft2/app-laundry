@@ -29,6 +29,25 @@
             </svg>
           </router-link>
         </li>
+        <li v-if="section" class="inline-flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400">
+          {{ section }}
+          <svg
+            class="stroke-current rtl:rotate-180"
+            width="17"
+            height="16"
+            viewBox="0 0 17 16"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              d="M6.0765 12.667L10.2432 8.50033L6.0765 4.33366"
+              stroke=""
+              stroke-width="1.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </li>
         <li class="text-sm text-gray-800 dark:text-white/90">
           {{ pageTitle }}
         </li>
@@ -38,9 +57,16 @@
 </template>
 
 <script setup lang="ts">
-interface BreadcrumbProps {
-  pageTitle: string
-}
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
+import { resolveNavigationSection } from '@/constants/navigation'
 
-defineProps<BreadcrumbProps>()
+defineProps<{
+  pageTitle: string
+  /** Beberapa halaman lama mengirim items. Domain diambil dari path, bukan dari prop ini. */
+  items?: unknown
+}>()
+
+const route = useRoute()
+const section = computed(() => resolveNavigationSection(route.path))
 </script>

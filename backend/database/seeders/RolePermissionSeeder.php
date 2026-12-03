@@ -64,6 +64,11 @@ class RolePermissionSeeder extends Seeder
             'guard_name' => 'web',
         ]);
 
+        // NOTE: Admin does not manage operational, customers, regions, audit, expenses.
+        // The backend V2 permissions are handled by the V2 migrations which grant
+        // Bi V2 Finance view-only rights to Admin. Admin is intentionally NOT given
+        // bi.audit.view to enforce the approved audit log removal.
+
         $admin->givePermissionTo([
             // Dashboard
             'dashboard.view',
@@ -98,11 +103,19 @@ class RolePermissionSeeder extends Seeder
             // Payments
             'payments.view',
 
-            // Laundry
+            // Laundry (Read only via BI V2)
             'laundry.view',
 
             // Delivery
             'delivery.view',
+
+            // BI V2 Operations (View only)
+            'bi.reports.operational.view',
+
+            // BI V2 Finance (View only for BI finance module)
+            'bi.finance.dashboard.view',
+            'bi.finance.reports.view',
+            'bi.finance.transactions.view',
 
             // Reports & Finance
             'reports.view',

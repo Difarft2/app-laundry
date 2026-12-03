@@ -18,7 +18,10 @@ Route::prefix('v2')->middleware('auth:sanctum')->group(function () {
             ->middleware('permission:bi.refunds.approve');
 
         Route::post('/{refund}/pay', [RefundController::class, 'pay'])
-            ->middleware('permission:bi.refunds.approve');
+            ->middleware('permission:bi.refunds.pay');
+
+        Route::post('/{refund}/pay', [RefundController::class, 'pay'])
+            ->middleware('permission:bi.refunds.pay');
 
         Route::post('/{refund}/void', [RefundController::class, 'void'])
             ->middleware('permission:bi.refunds.approve');

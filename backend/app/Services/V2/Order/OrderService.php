@@ -414,7 +414,11 @@ final class OrderService
                 $this->snapshot($locked)
             );
 
-            return $locked->refresh();
+            $completed = $locked->refresh();
+            app(\App\Services\V2\Finance\RevenueRecognitionService::class)->recognizeForCompletedOrder($completed, $actor);
+            app(\App\Services\V2\Finance\CustomerAdvanceService::class)->allocateForCompletedOrder($completed, $actor);
+
+            return $completed;
         });
     }
 
@@ -456,6 +460,8 @@ final class OrderService
                 $before,
                 $this->snapshot($locked)
             );
+
+            app(\App\Services\V2\Finance\RevenueRecognitionService::class)->voidForOrder($locked, $actor, $reason);
 
             return $locked;
         });

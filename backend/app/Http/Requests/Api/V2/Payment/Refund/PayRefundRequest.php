@@ -18,6 +18,8 @@ class PayRefundRequest extends FormRequest
     {
         return [
             'reference_number' => ['required', 'string', 'max:100'],
+            'cash_account_id' => ['required', 'integer', 'exists:cash_accounts,id_cash_account'],
+            'idempotency_key' => ['nullable', 'string', 'max:120'],
         ];
     }
 }

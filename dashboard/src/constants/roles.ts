@@ -45,6 +45,17 @@ export const ROLE_OPTIONS: RoleOption[] = [
  */
 export const BI_V2_DENIED_ROLES: readonly ApiRole[] = ['karyawan', 'kurir']
 
+/**
+ * Role constants for easy comparison.
+ * Used by sidebar visibility logic.
+ */
+export const ROLES = {
+  OWNER: 'owner' as const,
+  ADMIN: 'admin' as const,
+  KARYAWAN: 'karyawan' as const,
+  KURIR: 'kurir' as const,
+}
+
 const roleMap = new Map(ROLE_OPTIONS.map((role) => [role.value, role]))
 
 export const isApiRole = (value: string): value is ApiRole => roleMap.has(value as ApiRole)

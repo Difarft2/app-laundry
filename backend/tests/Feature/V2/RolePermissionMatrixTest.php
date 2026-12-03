@@ -5,8 +5,12 @@ namespace Tests\Feature\V2;
 use App\Models\AntarJemput;
 use App\Models\MetodePembayaran;
 use App\Models\User;
+use App\Models\V2\CashAccount;
+use App\Models\V2\CashAccountOpeningBalance;
 use App\Models\V2\Customer;
 use App\Models\V2\CustomerMappingReview;
+use App\Models\V2\FinanceExpenseApproval;
+use App\Models\V2\FinanceReconciliation;
 use App\Models\V2\Refund;
 use App\Models\V2\Region;
 use Illuminate\Support\Facades\Route;
@@ -14,7 +18,7 @@ use Spatie\Permission\Models\Role;
 use Tests\V2TestCase;
 
 /**
- * Matriks otorisasi lengkap untuk seluruh permukaan BI V2 (62 route).
+ * Matriks otorisasi lengkap untuk seluruh permukaan BI V2 (75 route).
  * Daftar di bawah adalah kontrak: bila ada route baru, test ini gagal sampai
  * matriksnya diperbarui secara sadar.
  */
@@ -32,25 +36,73 @@ final class RolePermissionMatrixTest extends V2TestCase
         'bi.payments.verify' => ['owner', 'admin'],
         'bi.payments.reopen' => ['owner'],
         'bi.payments.audit' => ['owner', 'admin'],
-        'bi.refunds.request' => ['owner', 'admin'],
-        'bi.refunds.approve' => ['owner'],
-        'bi.refunds.view' => ['owner', 'admin'],
-        'bi.expenses.view' => ['owner', 'admin'],
-        'bi.expenses.create' => ['owner', 'admin'],
-        'bi.expenses.manage' => ['owner', 'admin'],
+        // Requirement 1 Refund: Alur Karyawan → Owner.
+// Karyawan boleh REQUEST (ajukan) dan VIEW (mengecek status).
+// Owner boleh view/approve/pay. Tidak boleh REQUEST.
+// Admin dilarang total.
+'bi.refunds.request' => ['karyawan'],
+'bi.refunds.view' => ['karyawan', 'owner'],
+'bi.refunds.approve' => ['owner'],
+'bi.refunds.pay' => ['owner'],
+        // Requirement 5: Admin tidak boleh membuka halaman Pengeluaran melalui URL
+        // langsung atau memanggil aksi pengelolaan melalui API.
+        'bi.expenses.view' => ['owner'],
+        'bi.expenses.create' => ['owner'],
+        'bi.expenses.manage' => ['owner'],
+        // NOTE: bi.expense-categories.manage remains owner-only.
         'bi.expense-categories.manage' => ['owner'],
-        'bi.customers.view' => ['owner', 'admin'],
-        'bi.customers.manage' => ['owner', 'admin'],
-        'bi.customers.review' => ['owner', 'admin'],
-        'bi.regions.view' => ['owner', 'admin'],
+        // Requirement 1: Pelanggan diaktifkan hanya untuk role operasional (karyawan),
+        // Owner/Admin menu dinonaktifkan di frontend; backend permission dikurangi.
+        'bi.customers.view' => ['karyawan'],
+        'bi.customers.manage' => ['owner'],
+        'bi.customers.review' => ['owner'],
+        // Requirement 3: Sistem Wilayah dihapus dari navigasi; hanya Owner yang
+        // tetap memiliki akses view di backend untuk integrasi yang tetap diperlukan.
+        'bi.regions.view' => ['owner'],
         'bi.regions.manage' => ['owner'],
+        // Logistics/Kurir tetap dapat diakses Owner/Admin/Karyawan sesuai kebutuhan.
         'bi.logistics.view' => ['owner', 'admin', 'karyawan', 'kurir'],
         'bi.logistics.update' => ['owner', 'admin', 'karyawan', 'kurir'],
         'bi.logistics.manage' => ['owner', 'admin', 'karyawan'],
         'bi.orders.view' => ['owner', 'admin', 'karyawan'],
         'bi.orders.manage' => ['owner', 'admin', 'karyawan'],
-        'bi.audit.view' => ['owner', 'admin'],
-        'bi.void.manage' => ['owner', 'admin'],
+        // Requirement 4: Audit Log menu/diakses dihilangkan untuk semua role;
+        // audit trail backend & database tetap dippertahankan.
+        'bi.audit.view' => ['owner'],
+        'bi.void.manage' => ['owner'],
+        // Phase 1 BI Finance (A8/P1): Owner full access; Admin boleh melihat
+        // seluruh laporan keuangan (view) tetapi aksi finansial tetap granular.
+        'bi.finance.dashboard.view' => ['owner', 'admin'],
+        'bi.finance.reports.view' => ['owner', 'admin'],
+        'bi.finance.transactions.view' => ['owner', 'admin'],
+        'bi.finance.cash_in.create' => ['owner'],
+        'bi.finance.cash_out.create' => ['owner'],
+        'bi.finance.categories.manage' => ['owner'],
+        'bi.finance.cash_accounts.manage' => ['owner'],
+        'bi.finance.opening_balance.create' => ['owner'],
+        'bi.finance.opening_balance.correct' => ['owner'],
+        'bi.finance.transfer.create' => ['owner'],
+        'bi.finance.expense_payment.manage' => ['owner'],
+        'bi.finance.adjustment.submit' => ['owner'],
+        'bi.finance.adjustment.approve' => ['owner'],
+        'bi.finance.legacy.view' => ['owner'],
+        // P4 Financial Controls (A1/A2/A4/A5): Owner full; Admin view-only per A8.
+        'bi.finance.budget.view' => ['owner', 'admin'],
+        'bi.finance.budget.manage' => ['owner'],
+        'bi.finance.target.view' => ['owner', 'admin'],
+        'bi.finance.target.manage' => ['owner'],
+        'bi.finance.reconciliation.view' => ['owner', 'admin'],
+        'bi.finance.reconciliation.manage' => ['owner'],
+        'bi.finance.expense_approval.view' => ['owner', 'admin'],
+        'bi.finance.expense_approval.request' => ['owner', 'admin'],
+        'bi.finance.expense_approval.decide' => ['owner'],
+        // P5 — Alerts, Service Performance, Periodic Summaries
+        'bi.finance.alerts.view' => ['owner', 'admin'],
+        'bi.finance.alerts.acknowledge' => ['owner'],
+        'bi.finance.alerts.dismiss' => ['owner'],
+        'bi.finance.alerts.configure' => ['owner'],
+        'bi.finance.summaries.view' => ['owner', 'admin'],
+        'bi.finance.summaries.manage' => ['owner'],
     ];
 
     /** @var array<string, string> */
@@ -98,7 +150,7 @@ final class RolePermissionMatrixTest extends V2TestCase
             'GET api/v2/refunds' => 'bi.refunds.view',
             'POST api/v2/refunds' => 'bi.refunds.request',
             'POST api/v2/refunds/{refund}/approve' => 'bi.refunds.approve',
-            'POST api/v2/refunds/{refund}/pay' => 'bi.refunds.approve',
+            'POST api/v2/refunds/{refund}/pay' => 'bi.refunds.pay',
             'POST api/v2/refunds/{refund}/reject' => 'bi.refunds.approve',
             'POST api/v2/refunds/{refund}/void' => 'bi.refunds.approve',
             'GET api/v2/regions' => 'bi.regions.view',
@@ -117,6 +169,56 @@ final class RolePermissionMatrixTest extends V2TestCase
             'POST api/v2/tasks/{task}/status' => 'bi.logistics.update',
             'POST api/v2/tasks/{task}/verify' => 'bi.logistics.update',
             'POST api/v2/tasks/{task}/void' => 'bi.logistics.manage',
+
+            'GET api/v2/finance/cash-accounts' => 'bi.finance.transactions.view|bi.finance.cash_accounts.manage',
+            'POST api/v2/finance/cash-accounts' => 'bi.finance.cash_accounts.manage',
+            'PATCH api/v2/finance/cash-accounts/{cashAccount}' => 'bi.finance.cash_accounts.manage',
+            'POST api/v2/finance/cash-accounts/{cashAccount}/opening-balance' => 'bi.finance.opening_balance.create',
+            'POST api/v2/finance/opening-balances/{openingBalance}/correct' => 'bi.finance.opening_balance.correct',
+            'GET api/v2/finance/ledger' => 'bi.finance.transactions.view',
+            'GET api/v2/finance/transfers' => 'bi.finance.transactions.view',
+            'POST api/v2/finance/transfers' => 'bi.finance.transfer.create',
+            'GET api/v2/finance/cash-receipts' => 'bi.finance.transactions.view',
+            'POST api/v2/finance/cash-receipts' => 'bi.finance.cash_in.create',
+            'GET api/v2/finance/categories' => 'bi.finance.transactions.view|bi.finance.categories.manage|bi.finance.cash_in.create|bi.finance.cash_out.create',
+            'GET api/v2/finance/expenses/{expense}/payments' => 'bi.finance.transactions.view|bi.expenses.view',
+            'POST api/v2/finance/expenses/{expense}/payments' => 'bi.finance.expense_payment.manage',
+
+            'GET api/v2/finance/p3/dashboard' => 'bi.finance.dashboard.view|bi.finance.reports.view|bi.finance.transactions.view',
+            'GET api/v2/finance/p3/revenue' => 'bi.finance.dashboard.view|bi.finance.reports.view|bi.finance.transactions.view',
+            'GET api/v2/finance/p3/expenses' => 'bi.finance.dashboard.view|bi.finance.reports.view|bi.finance.transactions.view',
+            'GET api/v2/finance/p3/profit-loss' => 'bi.finance.dashboard.view|bi.finance.reports.view|bi.finance.transactions.view',
+            'GET api/v2/finance/p3/cash-flow' => 'bi.finance.dashboard.view|bi.finance.reports.view|bi.finance.transactions.view',
+            'GET api/v2/finance/p3/reports' => 'bi.finance.dashboard.view|bi.finance.reports.view|bi.finance.transactions.view',
+            'GET api/v2/finance/p3/reports/{report}/drilldown' => 'bi.finance.dashboard.view|bi.finance.reports.view|bi.finance.transactions.view',
+            'GET api/v2/finance/p3/reports/{report}/export' => 'bi.finance.dashboard.view|bi.finance.reports.view|bi.finance.transactions.view',
+            'GET api/v2/finance/p3/reports/{report}' => 'bi.finance.dashboard.view|bi.finance.reports.view|bi.finance.transactions.view',
+
+            'GET api/v2/finance/p4/budgets' => 'bi.finance.budget.view',
+            'POST api/v2/finance/p4/budgets' => 'bi.finance.budget.manage',
+            'GET api/v2/finance/p4/targets' => 'bi.finance.target.view',
+            'POST api/v2/finance/p4/targets' => 'bi.finance.target.manage',
+            'GET api/v2/finance/p4/reconciliations' => 'bi.finance.reconciliation.view',
+            'POST api/v2/finance/p4/reconciliations' => 'bi.finance.reconciliation.manage',
+            'PATCH api/v2/finance/p4/reconciliations/{reconciliation}/status' => 'bi.finance.reconciliation.manage',
+            'GET api/v2/finance/p4/expense-approvals' => 'bi.finance.expense_approval.view',
+            'POST api/v2/finance/p4/expense-approvals/{expense}/submit' => 'bi.finance.expense_approval.request',
+            'POST api/v2/finance/p4/expense-approvals/{approval}/decide' => 'bi.finance.expense_approval.decide',
+
+            // P5 — Alerts, Service Performance, Periodic Summaries
+            'GET api/v2/finance/p5/alerts' => 'bi.finance.alerts.view',
+            'GET api/v2/finance/p5/alerts/rules' => 'bi.finance.alerts.view',
+            'PATCH api/v2/finance/p5/alerts/rules/{rule}' => 'bi.finance.alerts.configure',
+            'GET api/v2/finance/p5/alerts/{alert}' => 'bi.finance.alerts.view',
+            'POST api/v2/finance/p5/alerts/{alert}/read' => 'bi.finance.alerts.view',
+            'POST api/v2/finance/p5/alerts/{alert}/acknowledge' => 'bi.finance.alerts.acknowledge',
+            'POST api/v2/finance/p5/alerts/{alert}/dismiss' => 'bi.finance.alerts.dismiss',
+            'GET api/v2/finance/p5/service-performance' => 'bi.finance.reports.view',
+            'GET api/v2/finance/p5/service-performance/drilldown' => 'bi.finance.reports.view',
+            'GET api/v2/finance/p5/summaries' => 'bi.finance.summaries.view',
+            'POST api/v2/finance/p5/summaries/generate' => 'bi.finance.summaries.manage',
+            'GET api/v2/finance/p5/summaries/{snapshot}' => 'bi.finance.summaries.view',
+            'POST api/v2/finance/p5/summaries/{snapshot}/regenerate' => 'bi.finance.summaries.manage',
     ];
 
     private const ROLES = ['owner', 'admin', 'karyawan', 'kurir'];
@@ -147,6 +249,66 @@ final class RolePermissionMatrixTest extends V2TestCase
             'nama_sumber' => $order->nama_pelanggan,
             'status' => 'perlu_ditinjau',
         ]);
+        $cashAccount = CashAccount::create([
+            'kode_akun' => 'TEST-CA-001',
+            'nama_akun' => 'Test Cash',
+            'tipe_akun' => 'tunai',
+            'is_default' => false,
+            'is_active' => true,
+        ]);
+        $openingBalance = CashAccountOpeningBalance::create([
+            'cash_account_id' => $cashAccount->id_cash_account,
+            'amount' => 100000,
+            'effective_date' => '2026-12-01',
+            'status' => 'active',
+            'reason' => 'test',
+            'created_by' => User::factory()->create()->id,
+            'created_by_name' => 'Test',
+            'recorded_at' => now(),
+        ]);
+        $reconciliation = FinanceReconciliation::create([
+            'cash_account_id' => $cashAccount->id_cash_account,
+            'scope' => 'ad_hoc',
+            'period_start' => '2026-12-01',
+            'period_end' => '2026-12-01',
+            'system_balance' => 100000,
+            'actual_balance' => 100000,
+            'difference_amount' => 0,
+            'status' => 'open',
+            'created_by_name' => 'Test',
+        ]);
+        $approval = FinanceExpenseApproval::create([
+            'id_pengeluaran' => $expense->id_pengeluaran,
+            'status' => 'pending',
+            'amount' => 1000,
+            'category_name' => 'Operasional',
+            'is_sensitive_category' => false,
+            'threshold_amount' => 500000,
+            'requested_by_name' => 'Test',
+            'requested_at' => now(),
+        ]);
+
+        $alertRule = \App\Models\V2\FinanceAlertRule::create([
+            'rule_key' => 'budget.near_limit', 'category' => 'Budget', 'default_priority' => 'medium', 'is_enabled' => true,
+        ]);
+        $alert = \App\Models\V2\FinanceAlert::create([
+            'rule_id' => $alertRule->id_finance_alert_rule, 'rule_key' => 'budget.near_limit', 'category' => 'Budget', 'priority' => 'medium',
+            'condition_status' => 'active', 'condition_state' => 'near_limit', 'episode_group_key' => 'g1', 'active_dedup_key' => 'g1|near_limit',
+            'title' => 'Test', 'detected_at' => now(), 'last_observed_at' => now(),
+        ]);
+        $window = \App\Models\V2\FinanceSummaryWindow::create([
+            'logical_window_identity' => 'daily|2026-12-01|2026-12-01|Asia/Jakarta|p5-summary-v1|p3p4p5-v1',
+            'summary_type' => 'daily', 'period_start' => '2026-12-01', 'period_end' => '2026-12-01',
+            'timezone' => 'Asia/Jakarta', 'schema_version' => 'p5-summary-v1', 'source_version' => 'p3p4p5-v1',
+        ]);
+        $snapshot = \App\Models\V2\FinanceSummarySnapshot::create([
+            'window_id' => $window->id_finance_summary_window, 'logical_window_identity' => $window->logical_window_identity,
+            'summary_type' => 'daily', 'period_start' => '2026-12-01', 'period_end' => '2026-12-01', 'timezone' => 'Asia/Jakarta',
+            'schema_version' => 'p5-summary-v1', 'source_version' => 'p3p4p5-v1', 'snapshot_version' => 1, 'is_current' => true,
+            'trigger_type' => 'manual_generate', 'status' => 'completed', 'payload' => ['ok' => true], 'checksum' => hash('sha256','{}'),
+            'generated_at' => now(), 'generated_by_name' => 'Test',
+        ]);
+        $window->update(['current_snapshot_id' => $snapshot->id_finance_summary_snapshot, 'current_snapshot_version' => 1]);
 
         $this->routeParameters = [
             'code' => 'F-04',
@@ -159,6 +321,13 @@ final class RolePermissionMatrixTest extends V2TestCase
             'region' => $region->id_region,
             'review' => $review->id_mapping_review,
             'task' => $task->id_antar_jemput,
+            'cashAccount' => $cashAccount->id_cash_account,
+            'openingBalance' => $openingBalance->id_opening_balance,
+            'reconciliation' => $reconciliation->id_finance_reconciliation,
+            'approval' => $approval->id_finance_expense_approval,
+            'alert' => $alert->id_finance_alert,
+            'rule' => $alertRule->id_finance_alert_rule,
+            'snapshot' => $snapshot->id_finance_summary_snapshot,
         ];
     }
 
@@ -185,7 +354,7 @@ final class RolePermissionMatrixTest extends V2TestCase
         }
     }
 
-    public function test_all_sixty_two_routes_have_the_expected_permissions_and_roles(): void
+    public function test_all_seventy_five_routes_have_the_expected_permissions_and_roles(): void
     {
         $seen = [];
 
@@ -220,7 +389,7 @@ final class RolePermissionMatrixTest extends V2TestCase
         sort($expectedKeys);
         sort($actualKeys);
 
-        $this->assertSame(62, count($seen));
+        $this->assertSame(107, count($seen));
         $this->assertSame($expectedKeys, $actualKeys);
     }
 
