@@ -11,20 +11,25 @@ Berikut adalah koreksi yang dilakukan sesuai arahan Owner untuk memastikan demo 
 ## 1. Refund — Perubahan Alur Persetujuan ✅
 
 **Spesifikasi baru:**
-- Karyawan: dapat mengajukan refund
-- Owner: dapat melihat permintaan, menyetujui/menolak, dan membayar refund
-- Admin: tidak dapat mengakses/refund
+- Karyawan: dapat mengajukan (request) dan melihat (view) refund
+- Owner: dapat melihat, menyetujui, menolak, membayar, dan void refund
+- Owner: **tidak dapat mengajukan** refund
+- Admin dan Kurir: tidak dapat mengakses refund
 
 **Perubahan backend:**
-- `backend/database/migrations/2026_11_29_000003_add_bi_v2_permissions.php`:
-  - `bi.refunds.request`: Owner + Karyawan
-  - `bi.refunds.view`: Owner + Karyawan
-  - `bi.refunds.approve`: Owner saja
-  - `bi.refunds.pay`: Owner saja (ditambahkan permission baru)
-  - `bi.refunds.reject`: Owner saja (ditambahkan permission baru)
+- `backend/database/migrations/2026_12_03_154010_ensure_bi_refunds_pay_permission_and_fix_void.php` (BARU, forward-only):
+  - Memastikan seluruh permission refund tersedia: `bi.refunds.view`, `bi.refunds.request`, `bi.refunds.approve`, `bi.refunds.reject`, `bi.refunds.pay`, `bi.refunds.void`
+  - Owner: view/approve/reject/pay/void (tanpa request)
+  - Karyawan: request/view
+  - Admin/Kurir: dicabut seluruh permission refund
+  - `down()` kosong sesuai keputusan Owner
+  - Tidak mengandalkan edit migration lama untuk database yang sudah menjalankannya
 
 - `backend/routes/api/v2/refunds.php`:
-  - Route pay sekarang memakai `bi.refunds.pay` (bukan `bi.refunds.approve`)
+  - Duplikasi route `POST /{refund}/pay` dihapus (hanya satu)
+  - `reject` memakai `bi.refunds.reject`
+  - `void` memakai `bi.refunds.void`
+  - `pay` memakai `bi.refunds.pay`
 
 - `backend/tests/Feature/V2/RolePermissionMatrixTest.php`:
   - Diperbarui seluruh matriks permission refund sesuai spesifikasi baru
@@ -109,8 +114,9 @@ Backend:
 ## 5. Sistem Pelanggan ✅
 
 **Spesifikasi:**
-- Owner dan Admin tidak memiliki akses
+- Owner dan Admin tidak memiliki akses ke modul Pelanggan operasional
 - Karyawan tetap memiliki akses operasional
+- Pengecualian: review pemetaan pelanggan (`bi.customers.review`) tetap Owner-only sebagai governance data
 
 **Perubahan:**
 - `dashboard/src/components/layout/app-layout/sidebar/data.ts`:
@@ -119,7 +125,10 @@ Backend:
 - `dashboard/src/components/layout/app-layout/sidebar/AppSidebar.vue`:
   - Customers disembunyikan bagi Owner/Admin
 
-- Permission `bi.customers.view` hanya Karyawan (frontend), Owner memiliki di seedernya
+- `backend/database/migrations/2026_12_03_160000_reconcile_customer_operational_permissions.php` (BARU, forward-only):
+  - `bi.customers.view` dan `bi.customers.manage` diberikan ke Karyawan saja
+  - Owner/Admin/Kurir dicabut
+  - `bi.customers.review` tetap Owner-only
 
 **Status:** ✅ Owner/Admin tidak melihat menu, Karyawan tetap dapat
 
@@ -169,13 +178,16 @@ Backend:
 
 | File | Perubahan |
 |------|-----------|
-| `backend/database/migrations/2026_11_29_000003_add_bi_v2_permissions.php` | Refund permission, karyawan request refund |
-| `backend/routes/api/v2/refunds.php` | Pay route permission `bi.refunds.pay` |
+| `backend/database/migrations/2026_12_03_154010_ensure_bi_refunds_pay_permission_and_fix_void.php` | BARU — pastikan permission refund lengkap & sinkronisasi role (forward-only) |
+| `backend/database/migrations/2026_12_03_160000_reconcile_customer_operational_permissions.php` | BARU — Customers operasional untuk Karyawan; Owner mapping review (forward-only) |
+| `backend/routes/api/v2/refunds.php` | Hapus duplikasi pay; reject/void pakai permission khusus |
 | `backend/routes/api/v2/expenses.php` | Sudah pakai permission Owner-only |
 | `backend/app/Http/Controllers/Api/V1/OrderController.php` | Guard `requireKaryawanForMutation()` |
 | `backend/app/Http/Controllers/Api/V2/OrderController.php` | Guard role Owner/Admin di transition/complete |
 | `backend/database/seeders/RolePermissionSeeder.php` | Comments, permission karyawan laundry.view |
 | `backend/tests/Feature/V2/RolePermissionMatrixTest.php` | Refund, expense, customers, regions, audit permission matrix |
+| `backend/tests/Feature/V2/PermissionAndCompatibilityTest.php` | Route refund reject/void middleware |
+| `backend/tests/Feature/V2/RefundRbacRegressionTest.php` | BARU — route pay unik, permission reject/void, denial Admin/Kurir |
 | `dashboard/src/constants/roles.ts` | Tambah ROLES constant |
 | `dashboard/src/components/layout/app-layout/sidebar/data.ts` | Rename Logistik→Kurir, comment Wilayah |
 | `dashboard/src/components/layout/app-layout/sidebar/AppSidebar.vue` | Permission-based visibility logic |
@@ -194,7 +206,7 @@ Backend:
 | **Kurir** | ✅ | ✅ | ✅ | ✅ |
 | **Wilayah** | ❌ (hidden) | ❌ (hidden) | ❌ | ❌ |
 | **Pengeluaran** | ✅ | ❌ (blocked) | ❌ | ❌ |
-| **Refund** | ✅ (view/approve/pay) | ❌ (blocked) | ✅ (request) | ❌ |
+| **Refund** | ✅ (view/approve/reject/pay/void) | ❌ (blocked) | ✅ (request/view) | ❌ |
 | **Audit Log** | ❌ (hidden) | ❌ (hidden) | ❌ (hidden) | ❌ |
 | Persetujuan | ✅ | ✅ | ✅ | ✅ |
 | Pengguna | ✅ | ✅ | ❌ | ❌ |

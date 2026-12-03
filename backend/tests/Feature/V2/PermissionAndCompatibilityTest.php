@@ -56,9 +56,9 @@ final class PermissionAndCompatibilityTest extends V2TestCase
             ['GET', 'api/v2/refunds', 'permission:bi.refunds.view'],
             ['POST', 'api/v2/refunds', 'permission:bi.refunds.request'],
             ['POST', 'api/v2/refunds/{refund}/approve', 'permission:bi.refunds.approve'],
-            ['POST', 'api/v2/refunds/{refund}/reject', 'permission:bi.refunds.approve'],
+            ['POST', 'api/v2/refunds/{refund}/reject', 'permission:bi.refunds.reject'],
             ['POST', 'api/v2/refunds/{refund}/pay', 'permission:bi.refunds.pay'],
-            ['POST', 'api/v2/refunds/{refund}/void', 'permission:bi.refunds.approve'],
+            ['POST', 'api/v2/refunds/{refund}/void', 'permission:bi.refunds.void'],
 
             ['GET', 'api/v2/expenses', 'permission:bi.expenses.view'],
             ['POST', 'api/v2/expenses', 'permission:bi.expenses.create'],

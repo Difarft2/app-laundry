@@ -2,6 +2,11 @@
 
 **Branch:** `feature/full-management-system-cleanup`
 **Last updated:** 3 December 2026
+**Source of truth:** this file + `backend/tests/Feature/V2/RolePermissionMatrixTest.php`
+
+> Historical BI V2 documents describe the pre-cleanup contract. Where they
+> conflict with this file, this file wins. See the ARCHIVED banners on those
+> documents.
 
 ## 1. Operational Management → UI Mapping
 
@@ -9,13 +14,13 @@
 |---------|----------|------------|-------|
 | Dashboard | `/` | `dashboard.view` | owner, admin, karyawan, kurir |
 | Orders | `/orders`, `/orders/:id` | `orders.view` | owner, admin, karyawan |
-| Customers | `/customers`, `/customers/:id` | `bi.customers.view` | karyawan, owner |
-| Laundry Process | `/laundry-process`, `/laundry-process/queue`, `/laundry-process/processing`, `/laundry-process/finishing`, `/laundry-process/history` | `laundry.view` | owner, admin, karyawan |
-| Pickup-Delivery | `/pickup-delivery`, `/pickup-delivery/:id` | `delivery.view` | owner, admin, karyawan, kurir |
+| Customers (operational) | `/customers`, `/customers/:id` | `bi.customers.view` / `bi.customers.manage` | karyawan |
+| Laundry Process | `/laundry-process`, `/laundry-process/queue`, `/laundry-process/processing`, `/laundry-process/finishing`, `/laundry-process/history` | `laundry.view` | owner, admin, karyawan (mutasi hanya karyawan) |
+| Pickup-Delivery / Kurir | `/pickup-delivery`, `/pickup-delivery/:id` | `delivery.view` | owner, admin, karyawan, kurir |
 | Services | `/services` | `services.view` | all |
 | Service Times | `/service-times` | `service-times.view` | all |
 | Payment Methods | `/payment-methods` | `payment-methods.view` | all |
-| **Regions** | **removed from nav** | — | — |
+| **Regions** | **removed from nav** | — | — (backend retained) |
 | **BI V2 Dashboard** | **removed from nav** | — | — |
 
 ## 2. Financial Management → UI Mapping
@@ -26,7 +31,8 @@
 | Pemasukan | `/keuangan/pemasukan` | `bi.finance.reports.view` | owner, admin |
 | Akun Kas | `/keuangan/akun-kas` | `bi.finance.cash_accounts.manage` | owner |
 | Saldo Awal | `/keuangan/saldo-awal` | `bi.finance.cash_accounts.manage` | owner |
-| Refund | `/keuangan/refund` | `bi.refunds.view` | karyawan, owner |
+| Refund | `/keuangan/refund` | `bi.refunds.view` | karyawan (request/view), owner (view/approve/reject/pay/void) |
+| Pengeluaran (Expenses) | `/keuangan/pengeluaran` | `bi.expenses.view` | owner |
 | Laba Rugi | `/keuangan/laba-rugi` | `bi.finance.reports.view` | owner, admin |
 | Laporan Keuangan | `/keuangan/laporan` | `bi.finance.reports.view` | owner, admin |
 | Arus Kas | `/keuangan/arus-kas` | `bi.finance.reports.view` | owner, admin |
@@ -36,23 +42,34 @@
 
 | Feature | UI Route | Permission | Roles |
 |---------|----------|------------|-------|
-| Pengguna | `/admin/pengguna` | `users.view` | all |
-| Role & Permission | `/admin/role-permission` | `roles.manage` | admin only |
-| Persetujuan | `/admin/persetujuan` | `bi.finance.expense_approval.view` | all (frontend filter) |
-| Pengaturan Sistem | `/admin/pengaturan` | `settings.manage` | all |
+| Pengguna | `/admin/pengguna` | `users.view` | owner, admin |
+| Role & Permission | `/admin/role-permission` | `roles.manage` | owner, admin |
+| Persetujuan | `/admin/persetujuan` | `bi.finance.expense_approval.view` | owner, admin |
+| Pengaturan Sistem | `/admin/pengaturan` | `settings.manage` | owner, admin |
+| **Audit Log** | **removed from nav** | — | — (backend audit trail retained) |
 
-## 4. Permission Matrix
+## 4. Refund Contract (final)
 
-### Role → Permissions
+| Action | Owner | Admin | Karyawan | Kurir | Permission |
+|--------|:-----:|:-----:|:--------:|:-----:|------------|
+| Request | ❌ | ❌ | ✅ | ❌ | `bi.refunds.request` |
+| View | ✅ | ❌ | ✅ | ❌ | `bi.refunds.view` |
+| Approve | ✅ | ❌ | ❌ | ❌ | `bi.refunds.approve` |
+| Reject | ✅ | ❌ | ❌ | ❌ | `bi.refunds.reject` |
+| Pay | ✅ | ❌ | ❌ | ❌ | `bi.refunds.pay` |
+| Void | ✅ | ❌ | ❌ | ❌ | `bi.refunds.void` |
 
-| Role | bi.* Permissions |
-|------|-----------------|
-| **owner** | dashboard.view, users.view, users.create, users.update, users.delete, services.view, service-times.view, payment-methods.view, orders.view, orders.update-status, orders.delete, payments.view, delivery.view, delivery.assign, delivery.verify, reports.view, finance.view, finance.manage, bi.refunds.view, bi.customers.view |
-| **admin** | dashboard.view, users.view, users.create, users.update, users.delete, services.view, service-times.view, payment-methods.view, services.create, services.update, services.delete, service-times.view, service-times.create, service-times.update, service-times.delete, payment-methods.view, payment-methods.create, payment-methods.update, payment-methods.delete, orders.view, payments.view, laundry.view, delivery.view, bi.reports.operational.view, bi.finance.dashboard.view, bi.finance.reports.view, bi.finance.transactions.view, reports.view, finance.view, finance.manage, settings.manage, roles.manage |
-| **karyawan** | dashboard.view, services.view, services.create, service-times.view, service-times.create, payment-methods.view, payment-methods.create, orders.view, orders.create, orders.update, orders.update-status, payments.view, laundry.view, delivery.view, delivery.assign, delivery.verify, bi.refunds.request, bi.refunds.view, bi.customers.view, bi.reports.operational.view |
-| **kurir** | dashboard.view, delivery.view, delivery.update |
+Owner **cannot** submit a refund request. Admin and Kurir have no refund access.
 
-### Route → Permission Middleware
+## 5. Expense Contract (final)
+
+| Action | Owner | Admin | Karyawan | Kurir |
+|--------|:-----:|:-----:|:--------:|:-----:|
+| View expenses | ✅ | ❌ | ❌ | ❌ |
+| Create/manage/void expenses | ✅ | ❌ | ❌ | ❌ |
+| Expense categories | ✅ | ❌ | ❌ | ❌ |
+
+## 6. Route → Permission Middleware
 
 | Route | Permission |
 |-------|-----------|
@@ -60,24 +77,50 @@
 | `POST api/v2/refunds` | `bi.refunds.request` |
 | `POST api/v2/refunds/{refund}/approve` | `bi.refunds.approve` |
 | `POST api/v2/refunds/{refund}/pay` | `bi.refunds.pay` |
-| `POST api/v2/refunds/{refund}/reject` | `bi.refunds.approve` |
-| `POST api/v2/refunds/{refund}/void` | `bi.refunds.approve` |
-| `GET api/v2/finance/expenses/{expense}/payments` | `bi.finance.transactions.view|bi.expenses.view` |
+| `POST api/v2/refunds/{refund}/reject` | `bi.refunds.reject` |
+| `POST api/v2/refunds/{refund}/void` | `bi.refunds.void` |
+| `GET api/v2/expenses` | `bi.expenses.view` |
+| `POST api/v2/expenses` | `bi.expenses.create` |
+| `POST api/v2/expenses/{expense}/status` | `bi.expenses.manage` |
+| `POST api/v2/expenses/{expense}/correct` | `bi.expenses.manage` |
+| `POST api/v2/expenses/{expense}/void` | `bi.expenses.manage` |
+| `GET api/v2/customers` | `bi.customers.view` |
+| `POST api/v2/customers` | `bi.customers.manage` |
+| `GET api/v2/customers/mapping-reviews` | `bi.customers.review` |
+| `POST api/v2/customers/mapping-reviews/{review}/review` | `bi.customers.review` |
+| `GET api/v2/finance/expenses/{expense}/payments` | `bi.finance.transactions.view\|bi.expenses.view` |
 | `POST api/v2/finance/expenses/{expense}/payments` | `bi.finance.expense_payment.manage` |
 
-## 5. Access Control Summary
+`POST api/v2/refunds/{refund}/pay` is registered **exactly once** (regression
+test: `RefundRbacRegressionTest::test_refund_pay_route_is_registered_exactly_once`).
+
+## 7. Customers Contract
+
+- Operational Customers module (view + create/manage): **Karyawan only**.
+- Owner/Admin/Kurir: no access to the operational Customers module.
+- Exception (kept intentionally and documented, not hidden):
+  `bi.customers.review` — customer mapping-review governance remains
+  **Owner-only** because it is a data-governance action, not the operational
+  module. Covered by `CustomerRegionTest`.
+
+## 8. Regions & Audit
+
+- Regions: UI, route, menu removed. Backend routes/permissions and historical
+  relations retained. Owner retains backend-only access.
+- Audit: Audit Log UI removed for all roles. Backend audit trails
+  (`bi_audit_trails`, refund events, financial audit) retained.
+
+## 9. Access Control Summary
 
 | Module | Owner | Admin | Karyawan | Kurir |
-|--------|-------|-------|----------|-------|
+|--------|:-----:|:-----:|:--------:|:-----:|
 | Refund request | ❌ | ❌ | ✅ | ❌ |
-| Refund view | ✅ | ✅ | ✅ | ❌ |
-| Refund approve | ✅ | ❌ | ❌ | ❌ |
-| Refund pay | ✅ | ❌ | ❌ | ❌ |
-| Expense view | ✅ | ✅ | ❌ | ❌ |
-| Expense create/manage | ✅ | ✅ | ❌ | ❌ |
-| Regions UI | ✅ | ❌ | ❌ | ❌ |
+| Refund view | ✅ | ❌ | ✅ | ❌ |
+| Refund approve/reject/pay/void | ✅ | ❌ | ❌ | ❌ |
+| Expense view/manage | ✅ | ❌ | ❌ | ❌ |
+| Customers (operational) | ❌ | ❌ | ✅ | ❌ |
+| Customers (mapping review) | ✅ | ❌ | ❌ | ❌ |
+| Regions UI | ❌ | ❌ | ❌ | ❌ |
 | Audit Log UI | ❌ | ❌ | ❌ | ❌ |
-| Finance dashboard | ✅ | ✅ | ❌ | ❌ |
-
-→ Skipped: none. Feature matrix maps all core domains and RBAC rules verified against test suite.
-→ Next: write TEST_RESULTS.md, then commit and push.
+| Finance dashboard/reports | ✅ | ✅ | ❌ | ❌ |
+| Laundry status mutation | ❌ | ❌ | ✅ | ❌ |

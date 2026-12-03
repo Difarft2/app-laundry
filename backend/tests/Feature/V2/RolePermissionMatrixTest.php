@@ -37,13 +37,15 @@ final class RolePermissionMatrixTest extends V2TestCase
         'bi.payments.reopen' => ['owner'],
         'bi.payments.audit' => ['owner', 'admin'],
         // Requirement 1 Refund: Alur Karyawan → Owner.
-// Karyawan boleh REQUEST (ajukan) dan VIEW (mengecek status).
-// Owner boleh view/approve/pay. Tidak boleh REQUEST.
-// Admin dilarang total.
-'bi.refunds.request' => ['karyawan'],
-'bi.refunds.view' => ['karyawan', 'owner'],
-'bi.refunds.approve' => ['owner'],
-'bi.refunds.pay' => ['owner'],
+        // Karyawan boleh REQUEST (ajukan) dan VIEW (mengecek status).
+        // Owner boleh view/approve/reject/pay/void. Tidak boleh REQUEST.
+        // Admin dan Kurir dilarang total.
+        'bi.refunds.request' => ['karyawan'],
+        'bi.refunds.view' => ['karyawan', 'owner'],
+        'bi.refunds.approve' => ['owner'],
+        'bi.refunds.pay' => ['owner'],
+        'bi.refunds.reject' => ['owner'],
+        'bi.refunds.void' => ['owner'],
         // Requirement 5: Admin tidak boleh membuka halaman Pengeluaran melalui URL
         // langsung atau memanggil aksi pengelolaan melalui API.
         'bi.expenses.view' => ['owner'],
@@ -51,10 +53,11 @@ final class RolePermissionMatrixTest extends V2TestCase
         'bi.expenses.manage' => ['owner'],
         // NOTE: bi.expense-categories.manage remains owner-only.
         'bi.expense-categories.manage' => ['owner'],
-        // Requirement 1: Pelanggan diaktifkan hanya untuk role operasional (karyawan),
-        // Owner/Admin menu dinonaktifkan di frontend; backend permission dikurangi.
+        // Requirement 1: Modul Pelanggan operasional hanya untuk Karyawan.
+        // Owner/Admin/Kurir tidak memiliki akses ke modul Pelanggan.
+        // Pengecualian: review pemetaan pelanggan (governance) tetap Owner-only.
         'bi.customers.view' => ['karyawan'],
-        'bi.customers.manage' => ['owner'],
+        'bi.customers.manage' => ['karyawan'],
         'bi.customers.review' => ['owner'],
         // Requirement 3: Sistem Wilayah dihapus dari navigasi; hanya Owner yang
         // tetap memiliki akses view di backend untuk integrasi yang tetap diperlukan.
@@ -151,8 +154,8 @@ final class RolePermissionMatrixTest extends V2TestCase
             'POST api/v2/refunds' => 'bi.refunds.request',
             'POST api/v2/refunds/{refund}/approve' => 'bi.refunds.approve',
             'POST api/v2/refunds/{refund}/pay' => 'bi.refunds.pay',
-            'POST api/v2/refunds/{refund}/reject' => 'bi.refunds.approve',
-            'POST api/v2/refunds/{refund}/void' => 'bi.refunds.approve',
+            'POST api/v2/refunds/{refund}/reject' => 'bi.refunds.reject',
+            'POST api/v2/refunds/{refund}/void' => 'bi.refunds.void',
             'GET api/v2/regions' => 'bi.regions.view',
             'POST api/v2/regions/import' => 'bi.regions.manage',
             'GET api/v2/regions/lookup' => 'bi.regions.view',

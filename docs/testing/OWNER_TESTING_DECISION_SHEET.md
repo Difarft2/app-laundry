@@ -1,5 +1,10 @@
 # Lembar Finalisasi Keputusan Owner — Pengujian Manual Core & BI V2
 
+> **ARCHIVED / SUPERSEDED (3 Dec 2026):** Dokumen historis. Kontrak akses di
+> dokumen ini sudah tidak berlaku. Sumber kebenaran RBAC saat ini:
+> `docs/audit/FEATURE_MATRIX.md`. Jangan gunakan dokumen ini untuk verifikasi
+> izin/role terkini.
+
 **Status dokumen:** DRAFT — 30 pertanyaan Q-C/Q-O masih menunggu keputusan Owner. **Belum ada pengujian manual yang dijalankan.** Satu otorisasi operasional (`AUTH-P1-DB-RESET`) telah diterima dan dicatat di Bagian 7; tidak mengisi kolom keputusan ke-30 pertanyaan.
 
 | Atribut | Nilai |

@@ -2,109 +2,113 @@
 
 **Branch:** `feature/full-management-system-cleanup`
 **Date:** 3 December 2026
-**PHPUnit:** 12.5.43
+**PHPUnit:** 12.5.43 (PHP 8.5.13)
 **Node.js:** 24.18.0
 
-## 1. Backend — PHPUnit Suite
+> These numbers come from an actual run on the current working tree described
+> in this file. Re-run the commands below before merge; do not treat this
+> document as a substitute for CI.
+
+## 1. Backend — Full PHPUnit Suite
+
+Command: `cd backend && vendor/bin/phpunit`
 
 | Metric | Value |
 |--------|------:|
-| Tests run | 203 |
-| PASS | 203 |
+| Tests run | 211 |
+| PASS | 211 |
 | FAIL | 0 |
 | ERROR | 0 |
-| Assertions | 5,723 |
-| Duration | ~33s |
+| Assertions | 5,827 |
+| Duration | ~35s |
 | Exit code | 0 |
 
-### Test Coverage Highlights
+Baseline before this remediation was 203 tests. The increase to 211 comes from
+the new `RefundRbacRegressionTest` (8 tests, 104 assertions).
 
-| Test Class | Tests | Coverage Area |
-|-----------|------:|---------------|
-| `RolePermissionMatrixTest` | 3 | 107 V2 routes × 4 roles × permission matrix |
-| `PermissionAndCompatibilityTest` | 6 | V2 route permissions + middleware + auth |
-| `RefundTest` | 6 | Refund workflow (Karyawan request → Owner approve → Owner pay) |
-| `FinancePhase1Test` | ~15 | Cash accounts, transfers, receipts, expense payments |
-| `FinanceP2DomainTest` | ~8 | Order completion, revenue recognition, idempotency |
-| `FinanceP3ReportTest` | ~6 | 6 P3 menus, reports, drilldowns, export |
-| `FinanceP4ControlsTest` | ~6 | Budgets, targets, reconciliations, expense approvals |
-| `FinanceP5Test` | ~6 | Alerts, service performance, periodic summaries |
-| `FinanceP5ConcurrencyTest` | ~3 | Concurrency-safe P5 operations |
-| `OrderIntegrityTest` | ~8 | Order status flow, audit trail, cancellation |
-| `V1RegressionTest` | ~6 | V1 admin/settings surfaces, V2 grants survive |
-| `BiOwnerRemediationTest` | ~5 | BI owner-specific fixes |
-| Others | ~50 | Orders, payments, customers, regions, logistics |
+## 2. New RBAC Regression Coverage
 
-## 2. Frontend — Build & Typecheck
+Command: `cd backend && vendor/bin/phpunit --filter=RefundRbacRegressionTest --testdox`
+
+| Test | Proves |
+|------|--------|
+| `test_refund_pay_route_is_registered_exactly_once` | `POST api/v2/refunds/{refund}/pay` appears exactly once |
+| `test_reject_and_void_routes_use_their_dedicated_permissions` | reject → `bi.refunds.reject`, void → `bi.refunds.void` |
+| `test_refund_permissions_exist_and_are_granted_to_the_approved_roles_only` | all six refund permissions exist; Owner/Karyawan/Admin/Kurir grants match contract |
+| `test_admin_and_kurir_are_denied_every_refund_endpoint` | Admin & Kurir get 403 on all six refund endpoints |
+| `test_admin_and_kurir_are_denied_every_expense_endpoint` | Admin & Kurir get 403 on all eight expense endpoints |
+| `test_karyawan_can_view_and_request_but_not_manage_refunds` | Karyawan can view/request; 403 on approve/reject/pay/void |
+| `test_owner_can_view_approve_reject_pay_and_void_but_cannot_request` | Owner can view/approve/reject/pay/void; 403 on request |
+| `test_only_owner_can_read_and_manage_expenses` | Only Owner can read expenses; Admin/Karyawan/Kurir get 403 |
+
+Result: **8 tests, 104 assertions, PASS**.
+
+## 3. Targeted RBAC Suite
+
+Command: `cd backend && vendor/bin/phpunit --filter='RefundRbacRegressionTest|RefundTest|RolePermissionMatrixTest|PermissionAndCompatibilityTest|CustomerRegionTest|V1RegressionTest'`
+
+Result: **35 tests, 1,714 assertions, PASS**.
+
+## 4. Frontend — Build & Typecheck
+
+Commands:
+```
+cd dashboard && npm run build
+cd dashboard && npx vue-tsc --build
+```
 
 | Check | Result | Exit code |
 |-------|--------|:---------:|
-| `npm run build` | PASS | 0 |
+| `npm run build` | PASS (built in ~14.8s) | 0 |
 | `npx vue-tsc --build` | PASS (0 errors) | 0 |
 
-### Build Stats
+Only warning: Vite chunk-size advisory (non-blocking, pre-existing).
 
-| Metric | Value |
-|--------|------:|
-| Modules transformed | 1,394 |
-| Build time | ~16s |
-| Chunk count | 90+ |
-
-## 3. Permission Matrix Verification
+## 5. Permission Matrix Verification
 
 `RolePermissionMatrixTest` validates:
 
 - **107 V2 routes** × correct `permission:` middleware
 - **4 roles** (owner, admin, karyawan, kurir) × correct 401 (guest) and 403 (unauthorized)
-- **Role grant matrix** matches documented `PERMISSION_ROLES` constant
+- Role grant matrix matches documented `PERMISSION_ROLES` constant
 
-### Route Count Breakdown
-
-| Category | Routes |
-|----------|-------:|
-| Core V2 (orders, payments, refunds, expenses, customers, etc.) | 40 |
-| Finance P3 (reports, dashboard, revenue, profit-loss) | 9 |
-| Finance P4 (budgets, targets, reconciliations, expense approvals) | 9 |
-| Finance P5 (alerts, service-performance, summaries) | 12 |
-| Finance Phase 1 (cash-accounts, transfers, receipts, expense payments) | 11 |
-| Logistics (tasks, assign, verify, void) | 7 |
-| Audit (5 routes) | 5 |
-| Reports/drilldown/export | 4 |
-| Regions (4 routes, backend only) | 4 |
-| Dashboard (3 routes) | 3 |
-| KPI (3 routes) | 3 |
-| **Total** | **107** |
-
-## 4. Workflow Verification
-
-### Refund Workflow (Karyawan → Owner → Owner)
+## 6. Refund Workflow (final contract)
 
 | Step | Actor | Permission | Verified |
 |------|-------|------------|:--------:|
 | Request refund | Karyawan | `bi.refunds.request` | ✅ |
-| View refund list | Karyawan/Owner | `bi.refunds.view` | ✅ |
+| View refund list | Karyawan, Owner | `bi.refunds.view` | ✅ |
 | Approve refund | Owner | `bi.refunds.approve` | ✅ |
+| Reject refund | Owner | `bi.refunds.reject` | ✅ |
 | Pay refund | Owner | `bi.refunds.pay` | ✅ |
-| Reject refund | Owner | `bi.refunds.approve` | ✅ |
-| Void refund | Owner | `bi.refunds.approve` | ✅ |
-| Admin blocked | Admin | — | ✅ (403) |
-| Kurir blocked | Kurir | — | ✅ (403) |
+| Void refund | Owner | `bi.refunds.void` | ✅ |
+| Owner submits request | Owner | — | ✅ blocked (403) |
+| Admin blocked (all endpoints) | Admin | — | ✅ (403) |
+| Kurir blocked (all endpoints) | Kurir | — | ✅ (403) |
 
-### Expense Workflow (Owner-only)
+## 7. Expense Workflow (Owner-only)
 
 | Step | Actor | Permission | Verified |
 |------|-------|------------|:--------:|
-| View expense | Owner/Admin | `bi.finance.transactions.view|bi.expenses.view` | ✅ |
-| Manage expense | Owner/Admin | `bi.finance.expense_payment.manage` | ✅ |
-| Admin Karyawan blocked | Admin/Karyawan | — | ✅ (403) |
+| View expense | Owner | `bi.expenses.view` | ✅ |
+| Create expense | Owner | `bi.expenses.create` | ✅ |
+| Manage/void expense | Owner | `bi.expenses.manage` | ✅ |
+| Admin/Karyawan/Kurir blocked | — | — | ✅ (403) |
 
-## 5. Regression Status
+## 8. Migration Verification
 
-No regressions detected. All previously green tests remain green after:
-- Sidebar/router cleanup (BI V2 menu removal)
-- RBAC matrix alignment (Admin/Karyawan/Owner permission changes)
-- Refund workflow enforcement (karyawan request, owner approve/pay)
-- Test matrix update (62 → 107 routes)
+- `2026_12_03_154010_ensure_bi_refunds_pay_permission_and_fix_void.php`
+  creates the six refund permissions idempotently and reconciles role grants.
+  `down()` is intentionally empty.
+- `2026_12_03_160000_reconcile_customer_operational_permissions.php`
+  reconciles the operational Customers grants (Karyawan view/manage; Owner
+  keeps mapping-review governance). `down()` is intentionally empty.
+- No migration was executed against the operational/production laundry
+  database. Migrations run only inside the isolated test database during
+  `RefreshDatabase`.
 
-→ Skipped: none. Full test suite green; build and typecheck green.
-→ Next: commit all changes and push to `feature/full-management-system-cleanup`.
+## 9. Known Pending Items
+
+- Branch sync with `origin/develop` is a plan only; no merge/rebase performed.
+- Historical `docs/bi/*` and `docs/testing/*` documents are marked ARCHIVED /
+  SUPERSEDED where their old access contracts conflict with this matrix.

@@ -1,5 +1,10 @@
 # Audit & Simplification BI Pemuda Laundry — BI V2 (Read-Only)
 
+> **ARCHIVED / SUPERSEDED (3 Dec 2026):** Dokumen historis. Kontrak akses di
+> dokumen ini sudah tidak berlaku. Sumber kebenaran RBAC saat ini:
+> `docs/audit/FEATURE_MATRIX.md`. Jangan gunakan dokumen ini untuk verifikasi
+> izin/role terkini.
+
 - **Tanggal audit:** 2026-12-01
 - **Direktif:** Owner Directive — Audit & Simplifikasi Business Intelligence Pemuda Laundry
 - **Cakupan:** Frontend BI V2, backend (controller/service/repository/API), database (tabel, relasi, migration, seeder, integritas), dokumentasi & pengujian; diverifikasi terhadap kode, bukan hanya dokumen.

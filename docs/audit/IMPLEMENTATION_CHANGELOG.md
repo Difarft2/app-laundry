@@ -18,20 +18,31 @@
 ## Phase 2 — RBAC Alignment
 
 ### RolePermissionSeeder (`backend/database/seeders/RolePermissionSeeder.php`)
-- Admin: removed expense, refund, audit, regions permissions (view-only finance retained)
-- Karyawan: added `bi.refunds.request`, `bi.refunds.view`, `bi.customers.view`
-- Owner: removed `bi.refunds.request`, `bi.customers.view` (per Owner-approved contract)
+- Admin: no refund, expense, audit, regions, or operational customers grants
+  (view-only finance retained)
+- Karyawan: refund request/view; operational customers view/manage
+- Owner: refund view/approve/reject/pay/void (NOT request); customer mapping
+  review only
 
-### Migration (`2026_12_03_000004_reconcile_demo_permissions.php`)
-- Forward-only: revokes Admin refund/expense/audit/regions permissions
-- Grants Karyawan refund request/view/customers view
-- Revokes Owner refund request and customers view
-- `down()` intentionally empty
+### Migrations
+- `2026_12_03_000004_reconcile_demo_permissions.php` — forward-only: revokes
+  Admin refund/expense/audit/regions/customers; grants Karyawan refund
+  request/view; revokes Owner refund request
+- `2026_12_03_154010_ensure_bi_refunds_pay_permission_and_fix_void.php` — NEW:
+  idempotently creates all six refund permissions and reconciles refund grants
+- `2026_12_03_160000_reconcile_customer_operational_permissions.php` — NEW:
+  operational Customers view/manage → Karyawan; Owner keeps mapping review;
+  Admin/Kurir revoked
+- All three have intentionally empty `down()`
 
 ## Phase 3 — Refund Workflow
 
 ### Routes (`backend/routes/api/v2/refunds.php`)
-- `POST /api/v2/refunds/{refund}/pay` → `bi.refunds.pay` (was `bi.refunds.approve`)
+- Removed the duplicated `POST /api/v2/refunds/{refund}/pay` registration
+  (now exactly one).
+- `POST /{refund}/pay` → `bi.refunds.pay`
+- `POST /{refund}/reject` → `bi.refunds.reject` (was `bi.refunds.approve`)
+- `POST /{refund}/void` → `bi.refunds.void` (was `bi.refunds.approve`)
 
 ### Test updates (`backend/tests/Feature/V2/RefundTest.php`)
 - Refund requests use Karyawan actor (was Owner)
@@ -42,12 +53,19 @@
 
 ### RolePermissionMatrixTest (`backend/tests/Feature/V2/RolePermissionMatrixTest.php`)
 - 107 V2 routes documented with permissions
-- Permission-to-role matrix updated per Owner decisions
+- Refund reject/void permissions added
+- Customers operational view/manage → Karyawan; mapping review → Owner
 - OR permission parsing verified (`bi.finance.transactions.view|bi.expenses.view`)
 
 ### PermissionAndCompatibilityTest (`backend/tests/Feature/V2/PermissionAndCompatibilityTest.php`)
 - Route count updated: 62 → 107
-- All V2 routes listed with expected permissions
+- Refund reject/void expected middleware corrected
+
+### RefundRbacRegressionTest (NEW)
+- Route uniqueness for `POST /{refund}/pay`
+- Dedicated reject/void permission checks
+- Admin/Kurir denial for every refund and expense endpoint
+- Owner/Karyawan boundary checks
 
 ### V1RegressionTest (`backend/tests/Feature/V2/V1RegressionTest.php`)
 - `bi.audit.view` assertion removed from Admin (revoked per cleanup)
@@ -64,13 +82,13 @@
 - `hasPermission` supports pipe-separated OR permissions
 - Manual split on `|` for route guard compatibility
 
-## Build & Typecheck Results
+## Build & Typecheck Results (actual run)
 
-| Check | Result |
-|-------|--------|
-| `npm run build` | PASS |
-| `npx vue-tsc --build` | PASS (0 errors) |
-| PHPUnit suite | PASS (203/203) |
+| Check | Result | Exit code |
+|-------|--------|:---------:|
+| `npm run build` | PASS | 0 |
+| `npx vue-tsc --build` | PASS (0 errors) | 0 |
+| Full PHPUnit suite | PASS (211/211, 5,827 assertions) | 0 |
+| `RefundRbacRegressionTest` | PASS (8 tests, 104 assertions) | 0 |
 
-→ Skipped: none. Implementation complete across all six phases.
-→ Next: write remaining audit docs and commit.
+→ No merge performed. Branch sync with `origin/develop` remains a plan.

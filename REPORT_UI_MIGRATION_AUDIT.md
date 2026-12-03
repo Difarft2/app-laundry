@@ -1,5 +1,9 @@
 # LAPORAN AUDIT & PERENCANAAN MIGRASI UI — MANAGEMENT SYSTEM
 
+> **ARCHIVED / SUPERSEDED (3 Dec 2026):** Dokumen historis read-only. Tidak
+> mencerminkan kontrak RBAC final. Sumber kebenaran saat ini:
+> `docs/audit/FEATURE_MATRIX.md`.
+
 Status: READ-ONLY audit dan perencanaan. Tidak ada implementasi perubahan.
 
 ---

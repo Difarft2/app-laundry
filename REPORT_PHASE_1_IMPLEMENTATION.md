@@ -1,5 +1,9 @@
 # LAPORAN IMPLEMENTASI PHASE 1 — MANAGEMENT NAVIGATION
 
+> **ARCHIVED / SUPERSEDED (3 Dec 2026):** Dokumen historis perencanaan. Tidak
+> mencerminkan kontrak RBAC final. Sumber kebenaran saat ini:
+> `docs/audit/FEATURE_MATRIX.md`.
+
 Status: **APPROVED — IMPLEMENTATION COMPLETED**
 
 Owner telah menyetujui implementasi Phase 1: Management System Navigation.

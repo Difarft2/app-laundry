@@ -6,17 +6,24 @@
 
 ## 1. Scope
 
-Complete overhaul establishing three core domains: Operational Management, Financial Management, Administration. BI V2 removed as standalone UI product domain; backend V2 API retained as compatibility surface.
+Complete overhaul establishing three core domains: Operational Management,
+Financial Management, and Administration. BI V2 is removed as a standalone UI
+product domain; the backend V2 API is retained as a compatibility surface.
 
 ## 2. Domains
 
 ### Operational Management
 - Dashboard, Pesanan, Pelanggan, Pembayaran, Proses Laundry, Antar-Jemput & Kurir
-- Region system removed from navigation and UI; backend historical region relations preserved
+- Region system removed from navigation and UI; backend historical region
+  relations preserved
+- Laundry status mutation is Karyawan-only; Owner/Admin are read-only
 
 ### Financial Management
-- Dashboard Keuangan, Pemasukan, Akun Kas, Saldo Awal, Refund, Laba Rugi, Laporan Keuangan
-- Admin and Karyawan excluded from Refund and Expense modules
+- Dashboard Keuangan, Pemasukan, Pengeluaran, Akun Kas, Saldo Awal, Refund,
+  Laba Rugi, Laporan Keuangan
+- Refund: Karyawan request/view; Owner view/approve/reject/pay/void;
+  Admin and Kurir have no access
+- Expenses: Owner only; Admin, Karyawan, Kurir have no access
 - Backend financial engines, ledger, and audit trails intact
 
 ### Administration
@@ -37,15 +44,27 @@ Enforced at:
 
 Karyawan requests → Owner approves → Owner pays.
 
-Permissions:
-- `bi.refunds.request` → karyawan only
-- `bi.refunds.view` → karyawan, owner
-- `bi.refunds.approve` → owner only
-- `bi.refunds.pay` → owner only
-- `bi.refunds.reject` → owner only
-- `bi.refunds.void` → owner only
+Permissions (Owner-approved final contract):
+- `bi.refunds.request` → Karyawan only (Owner cannot request)
+- `bi.refunds.view` → Karyawan, Owner
+- `bi.refunds.approve` → Owner only
+- `bi.refunds.reject` → Owner only
+- `bi.refunds.pay` → Owner only
+- `bi.refunds.void` → Owner only
+- Admin and Kurir → no refund permissions
 
-## 5. Preserved Items (NOT deleted)
+Routes (`backend/routes/api/v2/refunds.php`):
+- `POST /{refund}/pay` is registered exactly once.
+- `reject` uses `bi.refunds.reject`; `void` uses `bi.refunds.void`.
+
+## 5. Customers
+
+- Operational Customers module (view + create/manage): Karyawan only.
+- Owner/Admin/Kurir: no access to the operational module.
+- Documented exception: customer mapping-review governance
+  (`bi.customers.review`) remains Owner-only.
+
+## 6. Preserved Items (NOT deleted)
 
 - Legacy tables and migrations (all historical data intact)
 - Backend V2 API compatibility surface
@@ -54,7 +73,7 @@ Permissions:
 - Historical region relations
 - Financial engine formulas and ledger contracts
 
-## 6. Removed from UI
+## 7. Removed from UI
 
 - BI V2 dashboard views (`BI/V2/Dashboard/*`)
 - BI V2 reports/exports
@@ -62,26 +81,35 @@ Permissions:
 - Audit Log UI view (`BI/V2/Audit/Index.vue`)
 - Analytic menu entries from sidebar navigation
 
-## 7. Files Changed
+## 8. Files Changed (this remediation)
 
 | File | Change |
 |------|--------|
-| `dashboard/src/router/index.ts` | Removed Regions routes; added RBAC guards; OR permission parsing |
-| `dashboard/src/components/layout/app-layout/sidebar/data.ts` | Removed BI V2 menu entries; added role-based visibility |
-| `dashboard/src/constants/roles.ts` | Added `ROLES` constants |
-| `backend/database/seeders/RolePermissionSeeder.php` | Role grants aligned to matrix |
-| `backend/database/migrations/2026_12_03_000004_reconcile_demo_permissions.php` | Forward-only permission reconciliation for Admin/Karyawan/Owner |
-| `backend/routes/api/v2/refunds.php` | `pay` route uses `bi.refunds.pay` (not `bi.refunds.approve`) |
-| `backend/tests/Feature/V2/RolePermissionMatrixTest.php` | Updated matrix to 107 routes, role grants |
-| `backend/tests/Feature/V2/PermissionAndCompatibilityTest.php` | 107 V2 routes with correct permissions |
-| `backend/tests/Feature/V2/RefundTest.php` | Karyawan requests refunds; Owner approves/pays |
+| `backend/routes/api/v2/refunds.php` | Removed duplicate `pay` route; `reject` → `bi.refunds.reject`; `void` → `bi.refunds.void`; single `pay` → `bi.refunds.pay` |
+| `backend/database/migrations/2026_12_03_154010_ensure_bi_refunds_pay_permission_and_fix_void.php` | NEW forward-only migration: creates all refund permissions idempotently; grants Owner view/approve/reject/pay/void; grants Karyawan request/view; revokes Admin/Kurir; empty `down()` |
+| `backend/database/migrations/2026_12_03_160000_reconcile_customer_operational_permissions.php` | NEW forward-only migration: Customers view/manage → Karyawan; Owner retains mapping review; Admin/Kurir revoked; empty `down()` |
+| `backend/tests/Feature/V2/RefundRbacRegressionTest.php` | NEW: route uniqueness, dedicated reject/void permissions, Admin/Kurir denial, Owner/Karyawan boundary tests |
+| `backend/tests/Feature/V2/RolePermissionMatrixTest.php` | Refund reject/void permissions, Customers operational grants |
+| `backend/tests/Feature/V2/PermissionAndCompatibilityTest.php` | Refund reject/void expected middleware |
+| `docs/audit/FEATURE_MATRIX.md` | Reconciled with final refund/expense/customers contract |
+| `docs/audit/TEST_RESULTS.md` | Reconciled; actual run results |
+| `docs/audit/MIGRATION_CLEANUP_PLAN.md` | Migration ordering + old-DB vs fresh-install matrix |
+| `docs/audit/IMPLEMENTATION_CHANGELOG.md` | Corrected refund migration/route notes |
 
-## 8. Decision Log
+## 9. Decision Log
 
-- **Retain backend V2 API** as compatibility surface; remove deprecated BI V2 frontend routes and menu entries.
-- **Exclude Admin and Karyawan** from Refund and Expense modules.
-- **Remove Regions and Audit Log UI views** while preserving backend audit trails and historical region relations.
-- **Forward-only migration** for permission reconciliation (down() empty to prevent re-granting withdrawn Admin permissions).
+- **Retain backend V2 API** as compatibility surface; remove deprecated BI V2
+  frontend routes and menu entries.
+- **Refund:** Karyawan request/view; Owner manage/pay; Admin and Kurir excluded.
+- **Expenses:** Owner only.
+- **Customers:** Karyawan operational only; Owner mapping review is a separate
+  governance exception.
+- **Remove Regions and Audit Log UI views** while preserving backend audit
+  trails and historical region relations.
+- **Forward-only migrations** with empty `down()` for permission reconciliation.
 
-→ Skipped: none. All five required domains fully implemented and verified.
-→ Next: commit and push to `feature/full-management-system-cleanup`.
+## 10. Status
+
+Implementation findings in this review are closed locally and covered by tests.
+Branch sync with `origin/develop` remains a plan only (no merge/rebase).
+Merge readiness is **not** declared here; see the final push report.
