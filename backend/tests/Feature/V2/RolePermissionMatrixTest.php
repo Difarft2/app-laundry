@@ -184,7 +184,7 @@ final class RolePermissionMatrixTest extends V2TestCase
             'GET api/v2/finance/cash-receipts' => 'bi.finance.transactions.view',
             'POST api/v2/finance/cash-receipts' => 'bi.finance.cash_in.create',
             'GET api/v2/finance/categories' => 'bi.finance.transactions.view|bi.finance.categories.manage|bi.finance.cash_in.create|bi.finance.cash_out.create',
-            'GET api/v2/finance/expenses/{expense}/payments' => 'bi.finance.transactions.view|bi.expenses.view',
+            'GET api/v2/finance/expenses/{expense}/payments' => 'bi.expenses.view',
             'POST api/v2/finance/expenses/{expense}/payments' => 'bi.finance.expense_payment.manage',
 
             'GET api/v2/finance/p3/dashboard' => 'bi.finance.dashboard.view|bi.finance.reports.view|bi.finance.transactions.view',

@@ -96,7 +96,10 @@ const view = computed<ProcessView>(() => {
   return value && value in VIEW_CONFIG ? value : 'summary'
 })
 const config = computed(() => VIEW_CONFIG[view.value])
-const canUpdateStatus = computed(() => auth.hasPermission('orders.update-status'))
+// Owner/Admin read the process board but must not mutate status; only Karyawan may.
+const canUpdateStatus = computed(
+  () => auth.role === 'karyawan' && auth.hasPermission('orders.update-status'),
+)
 const roleLabel = computed(() => {
   const r = auth.role
   if (r === 'owner') return 'Owner'

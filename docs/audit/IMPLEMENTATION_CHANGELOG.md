@@ -55,7 +55,9 @@
 - 107 V2 routes documented with permissions
 - Refund reject/void permissions added
 - Customers operational view/manage → Karyawan; mapping review → Owner
-- OR permission parsing verified (`bi.finance.transactions.view|bi.expenses.view`)
+- Expense Payments GET restricted to `bi.expenses.view` (Owner-only); the
+  previous `bi.finance.transactions.view|bi.expenses.view` OR let Admin reach
+  the Expenses module, so it was tightened instead of relying on OR parsing
 
 ### PermissionAndCompatibilityTest (`backend/tests/Feature/V2/PermissionAndCompatibilityTest.php`)
 - Route count updated: 62 → 107
@@ -88,7 +90,22 @@
 |-------|--------|:---------:|
 | `npm run build` | PASS | 0 |
 | `npx vue-tsc --build` | PASS (0 errors) | 0 |
-| Full PHPUnit suite | PASS (211/211, 5,827 assertions) | 0 |
-| `RefundRbacRegressionTest` | PASS (8 tests, 104 assertions) | 0 |
+| Full PHPUnit suite | PASS (211/211, 5,831 assertions) | 0 |
+| `RefundRbacRegressionTest` | PASS (8 tests, 108 assertions) | 0 |
 
-→ No merge performed. Branch sync with `origin/develop` remains a plan.
+## Phase 7 — Develop Sync & Semantic Validation
+
+- `origin/develop` merged into `feature/full-management-system-cleanup`
+  (merge, no rebase/force). Commits brought in: `0f38fa5` and merge `b74e3e4`.
+- Merge touched only `AppSidebar.vue`, `BI/V2/Payments/Refunds.vue`,
+  `LaundryProcess/Index.vue`, `Orders/Show.vue`.
+- Post-merge semantic fixes applied instead of merging for build success alone:
+  - `LaundryProcess/Index.vue`: status mutation now requires role `karyawan`
+    (Owner/Admin read-only), matching the Owner contract.
+  - `Refunds.vue`: approve/reject/pay/void buttons each gated by their
+    dedicated permission (`bi.refunds.approve/reject/pay/void`).
+  - `GET /api/v2/finance/expenses/{expense}/payments` restricted to
+    `bi.expenses.view` so Admin cannot access the Expenses module through
+    `bi.finance.transactions.view`.
+- Regression coverage extended accordingly in `RefundRbacRegressionTest`,
+  `RolePermissionMatrixTest`, and `PermissionAndCompatibilityTest`.

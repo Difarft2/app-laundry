@@ -140,6 +140,8 @@ final class RefundRbacRegressionTest extends V2TestCase
             ['POST', "/api/v2/expenses/{$expense->id_pengeluaran}/void", []],
             ['GET', '/api/v2/expense-categories', []],
             ['POST', '/api/v2/expense-categories', []],
+            ['GET', "/api/v2/finance/expenses/{$expense->id_pengeluaran}/payments", []],
+            ['POST', "/api/v2/finance/expenses/{$expense->id_pengeluaran}/payments", []],
         ];
 
         foreach (['admin', 'kurir'] as $role) {

@@ -15,7 +15,7 @@
 | Dashboard | `/` | `dashboard.view` | owner, admin, karyawan, kurir |
 | Orders | `/orders`, `/orders/:id` | `orders.view` | owner, admin, karyawan |
 | Customers (operational) | `/customers`, `/customers/:id` | `bi.customers.view` / `bi.customers.manage` | karyawan |
-| Laundry Process | `/laundry-process`, `/laundry-process/queue`, `/laundry-process/processing`, `/laundry-process/finishing`, `/laundry-process/history` | `laundry.view` | owner, admin, karyawan (mutasi hanya karyawan) |
+| Laundry Process | `/laundry-process`, `/laundry-process/queue`, `/laundry-process/processing`, `/laundry-process/finishing`, `/laundry-process/history` | `laundry.view` | owner, admin, karyawan (UI mutation Karyawan-only) |
 | Pickup-Delivery / Kurir | `/pickup-delivery`, `/pickup-delivery/:id` | `delivery.view` | owner, admin, karyawan, kurir |
 | Services | `/services` | `services.view` | all |
 | Service Times | `/service-times` | `service-times.view` | all |
@@ -68,6 +68,13 @@ Owner **cannot** submit a refund request. Admin and Kurir have no refund access.
 | View expenses | ✅ | ❌ | ❌ | ❌ |
 | Create/manage/void expenses | ✅ | ❌ | ❌ | ❌ |
 | Expense categories | ✅ | ❌ | ❌ | ❌ |
+| View expense payments | ✅ | ❌ | ❌ | ❌ |
+
+The Expenses **module** (including the expense-payments endpoint
+`GET /api/v2/finance/expenses/{expense}/payments`) is Owner-only. Admin retains
+the separately approved **finance reporting** view (`bi.finance.reports.view`,
+`bi.finance.transactions.view`) for reports/dashboards, not for the Expenses
+module.
 
 ## 6. Route → Permission Middleware
 
@@ -88,7 +95,7 @@ Owner **cannot** submit a refund request. Admin and Kurir have no refund access.
 | `POST api/v2/customers` | `bi.customers.manage` |
 | `GET api/v2/customers/mapping-reviews` | `bi.customers.review` |
 | `POST api/v2/customers/mapping-reviews/{review}/review` | `bi.customers.review` |
-| `GET api/v2/finance/expenses/{expense}/payments` | `bi.finance.transactions.view\|bi.expenses.view` |
+| `GET api/v2/finance/expenses/{expense}/payments` | `bi.expenses.view` |
 | `POST api/v2/finance/expenses/{expense}/payments` | `bi.finance.expense_payment.manage` |
 
 `POST api/v2/refunds/{refund}/pay` is registered **exactly once** (regression
@@ -124,3 +131,20 @@ test: `RefundRbacRegressionTest::test_refund_pay_route_is_registered_exactly_onc
 | Audit Log UI | ❌ | ❌ | ❌ | ❌ |
 | Finance dashboard/reports | ✅ | ✅ | ❌ | ❌ |
 | Laundry status mutation | ❌ | ❌ | ✅ | ❌ |
+| Delivery task status mutation (V1 `/status`) | ❌ | ❌ | ❌ | ✅ |
+
+## 10. Laundry & Delivery Mutation Notes
+
+- **Laundry Process** is readable by Owner/Admin/Karyawan. The UI status
+  mutation is enforced to **Karyawan only** in
+  `dashboard/src/views/LaundryProcess/Index.vue` (`canUpdateStatus` requires
+  role `karyawan`). Owner/Admin see the board read-only.
+- Backend V2 `POST /api/v2/orders/{order}/status` uses `bi.orders.manage`
+  (owner/admin/karyawan) because it is also used by financial lifecycle tests.
+  This is the retained backend compatibility surface, not the Laundry Process
+  UI mutation control.
+- **Delivery task status** via V1 `PATCH /api/v1/delivery-tasks/{task}/status`
+  uses `delivery.update`, which the approved permission matrix grants to
+  **Kurir only**. Assignment/verification (`delivery.assign`,
+  `delivery.verify`) is a separate approved flow for outlet staff and is not
+  the courier status transition.

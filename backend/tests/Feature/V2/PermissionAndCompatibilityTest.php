@@ -118,7 +118,7 @@ final class PermissionAndCompatibilityTest extends V2TestCase
             ['GET', 'api/v2/finance/cash-receipts', 'permission:bi.finance.transactions.view'],
             ['POST', 'api/v2/finance/cash-receipts', 'permission:bi.finance.cash_in.create'],
             ['GET', 'api/v2/finance/categories', 'permission:bi.finance.transactions.view|bi.finance.categories.manage|bi.finance.cash_in.create|bi.finance.cash_out.create'],
-            ['GET', 'api/v2/finance/expenses/{expense}/payments', 'permission:bi.finance.transactions.view|bi.expenses.view'],
+            ['GET', 'api/v2/finance/expenses/{expense}/payments', 'permission:bi.expenses.view'],
             ['POST', 'api/v2/finance/expenses/{expense}/payments', 'permission:bi.finance.expense_payment.manage'],
 
             ['GET', 'api/v2/finance/p3/dashboard', 'permission:bi.finance.dashboard.view|bi.finance.reports.view|bi.finance.transactions.view'],

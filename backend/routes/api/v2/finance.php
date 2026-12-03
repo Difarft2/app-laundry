@@ -44,7 +44,7 @@ Route::prefix('v2/finance')->middleware('auth:sanctum')->group(function (): void
         ->middleware('permission:bi.finance.transactions.view|bi.finance.categories.manage|bi.finance.cash_in.create|bi.finance.cash_out.create');
 
     Route::get('/expenses/{expense}/payments', [ExpensePaymentController::class, 'index'])
-        ->middleware('permission:bi.finance.transactions.view|bi.expenses.view');
+        ->middleware('permission:bi.expenses.view');
     Route::post('/expenses/{expense}/payments', [ExpensePaymentController::class, 'store'])
         ->middleware('permission:bi.finance.expense_payment.manage');
 

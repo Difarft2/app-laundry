@@ -1,5 +1,11 @@
 # TAHAP 3C REMEDIATION PLAN REVISION — IMPLEMENTATION SCOPE CLARIFICATION
 
+> **SUPERSEDED (3 Dec 2026):** Dokumen perencanaan historis. Kontrak akses
+> final ada di `docs/audit/FEATURE_MATRIX.md`. Untuk Expense Payments — GET,
+> permission final adalah `bi.expenses.view` (Owner-only), bukan kombinasi OR
+> dengan `bi.finance.transactions.view`, agar Admin tidak memiliki akses ke
+> modul Pengeluaran. Baris di bawah sudah disesuaikan.
+
 **Project:** Pemuda Laundry Management System  
 **Phase:** Tahap 3C — Implementation Scope Clarification (Read-Only, Owner Revised)  
 **Date:** 3 December 2026  
@@ -18,7 +24,7 @@
 |--------|-------------------------|-------------------|---------------------|-----------|
 | **Cash Receipts** | `bi.finance.transactions.view` | `bi.finance.cash_in.create` | — | `/bi/v2/finance/cash-receipts` |
 | **Transfers** | `bi.finance.transactions.view` | `bi.finance.transfer.create` | — | `/bi/v2/finance/transfers` |
-| **Expense Payments — GET** | `bi.finance.transactions.view | bi.expenses.view` | — | `/bi/v2/finance/expenses/:expenseId/payments` |
+| **Expense Payments — GET** | `bi.expenses.view` | — | `/bi/v2/finance/expenses/:expenseId/payments` |
 | **Expense Payments — POST** | — | `bi.finance.expense_payment.manage` | — | — (dijalankan via `biV2Api.expensePaymentsStore()`) |
 | **Opening Balances — Lihat daftar** | `bi.finance.cash_accounts.manage` | — | — | `/bi/v2/finance/opening-balances` *(informasional, tidak menampilkan daftar global)* |
 | **Opening Balances — Create** | — | `bi.finance.opening_balance.create` | — | `POST /cash-accounts/{cashAccount}/opening-balance` (via detail akun kas) |
@@ -106,7 +112,7 @@ Setiap acceptance criteria harus menyebutkan HTTP status yang sebenarnya dari ba
 
 ### A. Frontend Route Guard
 
- Struktur `meta: { permission: 'bi.finance.transactions.view|bi.expenses.view' }` menggunakan separator `|` dalam string. Vue router akan mem-parsing ini.
+ Struktur `meta: { permission: 'bi.expenses.view' }` dapat memakai separator `|` bila kelak ada kombinasi OR. Vue router akan mem-parsing ini.
 
 ### B. Jika Vue Router Tidak Mendukung OR Secara Native
 
@@ -126,7 +132,7 @@ if (metaPermission && !hasPermission) {
 }
 ```
 
-**Owner clarification:** Jangan mengasumsikan `auth.hasPermission('bi.finance.transactions.view|bi.expenses.view')` return true. Implementasikan parsing manual `'|'` split jika native OR tidak bekerja.
+**Owner clarification:** Jangan mengasumsikan `auth.hasPermission('a|b')` return true. Implementasikan parsing manual `'|'` split jika native OR tidak bekerja.
 
 ### C. Backend Still Checks Authorization
 
@@ -212,7 +218,7 @@ Setiap pengujian yang **tidak dapat dijalankan** atau hasilnya tidak pasti harus
 | Backend middleware Cash Receipts POST | `backend/routes/api/v2/finance.php:41` | `->middleware('permission:bi.finance.cash_in.create');` ✅ |
 | Backend middleware Transfers GET | `backend/routes/api/v2/finance.php:34` | `->middleware('permission:bi.finance.transactions.view');` ✅ |
 | Backend middleware Transfers POST | `backend/routes/api/v2/finance.php:36` | `->middleware('permission:bi.finance.transfer.create');` ✅ |
-| Backend middleware Expense Payments GET | `backend/routes/api/v2/finance.php:47` | `->middleware('permission:bi.finance.transactions.view|bi.expenses.view');` ✅ |
+| Backend middleware Expense Payments GET | `backend/routes/api/v2/finance.php:47` | `->middleware('permission:bi.expenses.view');` ✅ |
 | Backend middleware Expense Payments POST | `backend/routes/api/v2/finance.php:49` | `->middleware('permission:bi.finance.expense_payment.manage');` ✅ |
 | Backend middleware Opening Balances CREATE | `backend/routes/api/v2/finance.php:25` | `->middleware('permission:bi.finance.opening_balance.create');` ✅ |
 | Backend middleware Opening Balances CORRECT | `backend/routes/api/v2/finance.php:28` | `->middleware('permission:bi.finance.opening_balance.correct');` ✅ |

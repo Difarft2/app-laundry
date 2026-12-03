@@ -196,7 +196,7 @@ const router = createRouter({
       component: () => import('../views/BI/V2/Finance/ExpensePayments.vue'),
       meta: {
         title: 'Pembayaran Pengeluaran',
-        permission: 'bi.finance.transactions.view|bi.expenses.view',
+        permission: 'bi.expenses.view',
         section: 'Keuangan',
       },
     },

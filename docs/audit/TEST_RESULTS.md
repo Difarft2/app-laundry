@@ -19,12 +19,12 @@ Command: `cd backend && vendor/bin/phpunit`
 | PASS | 211 |
 | FAIL | 0 |
 | ERROR | 0 |
-| Assertions | 5,827 |
-| Duration | ~35s |
+| Assertions | 5,831 |
+| Duration | ~32s |
 | Exit code | 0 |
 
 Baseline before this remediation was 203 tests. The increase to 211 comes from
-the new `RefundRbacRegressionTest` (8 tests, 104 assertions).
+the new `RefundRbacRegressionTest` (8 tests, 108 assertions).
 
 ## 2. New RBAC Regression Coverage
 
@@ -36,18 +36,18 @@ Command: `cd backend && vendor/bin/phpunit --filter=RefundRbacRegressionTest --t
 | `test_reject_and_void_routes_use_their_dedicated_permissions` | reject → `bi.refunds.reject`, void → `bi.refunds.void` |
 | `test_refund_permissions_exist_and_are_granted_to_the_approved_roles_only` | all six refund permissions exist; Owner/Karyawan/Admin/Kurir grants match contract |
 | `test_admin_and_kurir_are_denied_every_refund_endpoint` | Admin & Kurir get 403 on all six refund endpoints |
-| `test_admin_and_kurir_are_denied_every_expense_endpoint` | Admin & Kurir get 403 on all eight expense endpoints |
+| `test_admin_and_kurir_are_denied_every_expense_endpoint` | Admin & Kurir get 403 on all ten expense endpoints (including finance expense-payment GET/POST) |
 | `test_karyawan_can_view_and_request_but_not_manage_refunds` | Karyawan can view/request; 403 on approve/reject/pay/void |
 | `test_owner_can_view_approve_reject_pay_and_void_but_cannot_request` | Owner can view/approve/reject/pay/void; 403 on request |
 | `test_only_owner_can_read_and_manage_expenses` | Only Owner can read expenses; Admin/Karyawan/Kurir get 403 |
 
-Result: **8 tests, 104 assertions, PASS**.
+Result: **8 tests, 108 assertions, PASS**.
 
 ## 3. Targeted RBAC Suite
 
-Command: `cd backend && vendor/bin/phpunit --filter='RefundRbacRegressionTest|RefundTest|RolePermissionMatrixTest|PermissionAndCompatibilityTest|CustomerRegionTest|V1RegressionTest'`
+Command: `cd backend && vendor/bin/phpunit --filter='RefundRbacRegressionTest|RefundTest|RolePermissionMatrixTest|PermissionAndCompatibilityTest|CustomerRegionTest|V1RegressionTest|FinancePhase1Test|FinanceP2DomainTest'`
 
-Result: **35 tests, 1,714 assertions, PASS**.
+Result: **60 tests, 1,921 assertions, PASS**.
 
 ## 4. Frontend — Build & Typecheck
 
@@ -93,6 +93,7 @@ Only warning: Vite chunk-size advisory (non-blocking, pre-existing).
 | View expense | Owner | `bi.expenses.view` | ✅ |
 | Create expense | Owner | `bi.expenses.create` | ✅ |
 | Manage/void expense | Owner | `bi.expenses.manage` | ✅ |
+| View expense payments | Owner | `bi.expenses.view` | ✅ |
 | Admin/Karyawan/Kurir blocked | — | — | ✅ (403) |
 
 ## 8. Migration Verification
@@ -107,8 +108,19 @@ Only warning: Vite chunk-size advisory (non-blocking, pre-existing).
   database. Migrations run only inside the isolated test database during
   `RefreshDatabase`.
 
-## 9. Known Pending Items
+## 9. Branch Sync Verification
 
-- Branch sync with `origin/develop` is a plan only; no merge/rebase performed.
+- `origin/develop` was merged into `feature/full-management-system-cleanup`
+  (no rebase, no force push). Commits brought in: `0f38fa5` and merge
+  `b74e3e4`.
+- Merge changed only `AppSidebar.vue`, `BI/V2/Payments/Refunds.vue`,
+  `LaundryProcess/Index.vue`, `Orders/Show.vue`.
+- Semantic validation fixes applied on the merged branch:
+  - Laundry Process status mutation restricted to role `karyawan` in the UI.
+  - Refund action buttons (approve/reject/pay/void) gated by their dedicated
+    permissions.
+  - `GET /api/v2/finance/expenses/{expense}/payments` restricted to
+    `bi.expenses.view` so Admin cannot reach the Expenses module through the
+    finance-transaction permission.
 - Historical `docs/bi/*` and `docs/testing/*` documents are marked ARCHIVED /
   SUPERSEDED where their old access contracts conflict with this matrix.
