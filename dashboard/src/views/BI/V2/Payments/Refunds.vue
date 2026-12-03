@@ -23,6 +23,7 @@ import type { BiColumn, BiPaged, BiRow } from '@/types/bi-v2'
 
 const auth = useAuthStore()
 const store = useBiV2Store()
+const isOwner = computed(() => auth.role === 'owner')
 
 const page = ref(1)
 const columns: BiColumn[] = [
@@ -220,7 +221,7 @@ onMounted(() => load())
         </Button>
       </div>
 
-      <BiPanel v-if="canRequest" title="Ajukan refund">
+      <BiPanel v-if="canRequest && !isOwner" title="Ajukan refund">
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           <div>
             <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">Jenis</label>

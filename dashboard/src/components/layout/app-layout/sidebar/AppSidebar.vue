@@ -8,6 +8,7 @@ import SidebarNavGroup from './SidebarNavGroup.vue'
 import SidebarWidget from './SidebarWidget.vue'
 import type { MenuType, NavItem, SubItem } from './types'
 import { useAuthStore } from '@/stores/auth'
+import { ROLES } from '@/constants/roles'
 
 const auth = useAuthStore()
 
@@ -29,6 +30,27 @@ const visibleItems = (items: NavItem[]) =>
         return false
       }
 
+      // NOTE: Role-based visibility per Owner-approved contract.
+      // Path matching checks path segment, not exact full path.
+      const pathSegments = item.path ? item.path.split('/').filter(Boolean) : []
+
+      // Owner: Customers, Regions, Audit Log tidak tampil.
+      // Pengeluaran TAMPIL untuk Owner (dikelola Owner).
+      if (isOwner.value) {
+        const hiddenForOwner = ['customers', 'regions', 'audit-log']
+        if (hiddenForOwner.some((seg) => pathSegments.includes(seg))) {
+          return false
+        }
+      }
+
+      // Admin: Customers, Regions, Audit Log, Refund, Pengeluaran tidak tampil.
+      if (isAdmin.value) {
+        const hiddenForAdmin = ['refund', 'customers', 'regions', 'audit-log', 'expenses']
+        if (hiddenForAdmin.some((seg) => pathSegments.includes(seg))) {
+          return false
+        }
+      }
+
       if (item.adminOnly && !auth.hasRole('admin')) {
         return false
       }
@@ -46,14 +68,19 @@ const visibleItems = (items: NavItem[]) =>
       return !item.permission || auth.hasPermission(item.permission)
     })
     .map((item) => {
-      // Modul operasional tetap tampil sebagai "Segera" bagi Owner/Admin,
-      // sehingga tampilan mereka tidak berubah dari kondisi sebelumnya.
+      // Requirement 7: Rename Logistics to Kurir for Owner/Admin.
+      if (item.path === '/pickup-delivery' && (isOwner.value || isAdmin.value)) {
+        item.name = 'Kurir'
+      }
+
+      // Requirement 6: Proses Laundry tetap tampil untuk Owner/Admin sebagai read-only
+      // (bukan disabled/"Segera"). Karyawan tetap punya akses penuh.
       if (item.karyawanOnly && isReadOnlyRole.value) {
         return {
           ...item,
           subItems: undefined,
           subItemGroups: undefined,
-          disabled: true,
+          disabled: false,
         }
       }
 
@@ -78,8 +105,7 @@ const visibleItems = (items: NavItem[]) =>
             : undefined,
         subItemGroups: visibleGroups?.length ? visibleGroups : undefined,
         // Owner & Admin: klik menu induk membuka Ringkasan, tombol panah terpisah untuk submenu.
-        splitNavigation:
-          (isOwner.value || isAdmin.value) && item.path === '/bi/v2' ? true : undefined,
+        splitNavigation: undefined,
       }
 
       return isReadOnlyRole.value && filtered.readOnlyName
@@ -87,79 +113,15 @@ const visibleItems = (items: NavItem[]) =>
         : filtered
     })
 
-/** Urutan kelompok fungsi sidebar Admin. Item tanpa section jatuh ke Lainnya. */
-const ADMIN_SECTIONS = [
-  'Operasional',
-  'Master Data',
-  'Keuangan',
-  'Pengguna & Akses',
-  'Analitik',
-  'Pengaturan',
-]
-
-/** Urutan kelompok fungsi sidebar Owner. Label tampil uppercase via CSS. */
-const OWNER_SECTIONS = [
-  'Operasional',
-  'Master Data',
-  'Keuangan',
-  'Pengguna & Akses',
-  'Laporan & Analitik',
-  'Sistem',
-]
-
-const sectionForOwner = (item: NavItem): string => {
-  const name = item.name ?? ''
-  const path = item.path ?? ''
-
-  // OPERASIONAL
-  if (
-    name === 'Dashboard' ||
-    name === 'Pesanan' ||
-    name === 'Antar-Jemput' ||
-    path === '/orders' ||
-    path === '/pickup-delivery'
-  ) {
-    return 'Operasional'
-  }
-
-  // MASTER DATA
-  if (name === 'Layanan' || name === 'Waktu Layanan' || name === 'Metode Pembayaran') {
-    return 'Master Data'
-  }
-
-  // KEUANGAN
-  if (name === 'Riwayat Pembayaran') {
-    return 'Keuangan'
-  }
-
-  // PENGGUNA & AKSES
-  if (name === 'Pengguna') {
-    return 'Pengguna & Akses'
-  }
-  // Manajemen Akses hanya untuk admin, namun tetap tampil di Owner section jika terlihat
-  if (name === 'Manajemen Akses' && !item.adminOnly) {
-    return 'Pengguna & Akses'
-  }
-
-  // LAPORAN & ANALITIK
-  if (name === 'Laporan & Histori' || name === 'BI V2') {
-    return 'Laporan & Analitik'
-  }
-
-  // SISTEM
-  if (name === 'Pengaturan') {
-    return 'Sistem'
-  }
-
-  return 'Lainnya'
-}
+/** Urutan kelompok fungsi sidebar Management System. Item tanpa section jatuh ke Lainnya. */
+const ADMIN_SECTIONS = ['Manajemen Operasional', 'Manajemen Keuangan', 'Administrasi']
 
 const menuSections = computed<{ type: MenuType; label: string; items: NavItem[] }[]>(() => {
   const main = visibleItems(navItems)
   const others = visibleItems(othersItems)
 
-  // Admin memakai kelompok fungsi. Role lain tetap dua bagian seperti semula.
-  if (isAdmin.value) {
+  // Admin dan Owner memakai kelompok fungsi 3 domain.
+  if (isAdmin.value || isOwner.value) {
     const grouped = new Map<string, NavItem[]>()
     for (const item of [...main, ...others]) {
       const label = item.section ?? 'Lainnya'
@@ -167,19 +129,6 @@ const menuSections = computed<{ type: MenuType; label: string; items: NavItem[] 
     }
 
     return [...ADMIN_SECTIONS, 'Lainnya']
-      .filter((label) => grouped.has(label))
-      .map((label) => ({ type: label, label, items: grouped.get(label)! }))
-  }
-
-  // Owner memakai kelompok fungsi berdasarkan kategori.
-  if (isOwner.value) {
-    const grouped = new Map<string, NavItem[]>()
-    for (const item of [...main, ...others]) {
-      const section = sectionForOwner(item)
-      grouped.set(section, [...(grouped.get(section) ?? []), item])
-    }
-
-    return OWNER_SECTIONS
       .filter((label) => grouped.has(label))
       .map((label) => ({ type: label, label, items: grouped.get(label)! }))
   }
