@@ -46,9 +46,11 @@ const deliveryOpen = ref(false)
 
 const orderId = computed(() => Number(route.params.id))
 
-const canUpdateStatus = computed(() => auth.hasPermission('orders.update-status'))
-const canDelete = computed(() => auth.hasPermission('orders.delete'))
-const canRecordPayment = computed(() => auth.hasPermission('payments.create'))
+const isOwner = computed(() => auth.role === 'owner')
+const isAdmin = computed(() => auth.role === 'admin')
+const canUpdateStatus = computed(() => auth.hasPermission('orders.update-status') && !isOwner.value && !isAdmin.value)
+const canDelete = computed(() => auth.hasPermission('orders.delete') && !isOwner.value && !isAdmin.value)
+const canRecordPayment = computed(() => auth.hasPermission('payments.create') && !isAdmin.value)
 const canAntar = computed(() => {
   const current = order.value
 

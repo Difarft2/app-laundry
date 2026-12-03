@@ -97,6 +97,22 @@ const view = computed<ProcessView>(() => {
 })
 const config = computed(() => VIEW_CONFIG[view.value])
 const canUpdateStatus = computed(() => auth.hasPermission('orders.update-status'))
+const roleLabel = computed(() => {
+  const r = auth.role
+  if (r === 'owner') return 'Owner'
+  if (r === 'admin') return 'Admin'
+  if (r === 'karyawan') return 'Karyawan'
+  if (r === 'kurir') return 'Kurir'
+  return 'Pengguna'
+})
+const roleColor = computed(() => {
+  const r = auth.role
+  if (r === 'owner') return 'primary'
+  if (r === 'admin') return 'info'
+  if (r === 'karyawan') return 'warning'
+  if (r === 'kurir') return 'success'
+  return 'gray'
+})
 
 const orders = ref<Order[]>([])
 const meta = ref<PaginationMeta | null>(null)
@@ -303,7 +319,7 @@ onBeforeUnmount(() => {
           </h3>
           <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ config.subtitle }}</p>
         </div>
-        <Badge color="primary" size="sm" class="shrink-0">Role Karyawan</Badge>
+        <Badge :color="roleColor" size="sm" class="shrink-0">{{ roleLabel }}</Badge>
       </div>
 
       <p
