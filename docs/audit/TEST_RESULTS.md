@@ -21,10 +21,14 @@ The following four RBAC test suites have been verified passing on the current wo
 | `RolePermissionMatrixTest` | 3 | 796 | ✅ PASS |
 | **Total core RBAC suite** | **27** | **1,626** | ✅ **ALL PASS** |
 
-> **Note**: The broader PHPUnit suite (211 tests, 5,831 assertions) also passes, but the
-> five HTTP regression tests listed in Section 4 below cannot be executed in the current
-> testing environment (missing `laundry_phase1_test` database schema). See Section 4
-> for details.
+> **Note**: The broader PHPUnit suite (211 tests, 5,831 assertions) covers the full
+> test suite including the five HTTP regression tests in `RbacHttpTest.php`, but
+> those five tests cannot be executed in the current environment because the
+> `laundry_phase1_test` database schema is unavailable. Running them requires
+> `php artisan migrate:fresh --env=testing`, which is blocked by the Owner
+> directive against production-like database operations. The verified RBAC
+> verification results are the 27 core RBAC suite tests (1,626 assertions) passing
+> across four test suites, as detailed in Section 1 above.
 
 ## 2. New RBAC Regression Coverage
 

@@ -73,7 +73,9 @@ Why these new migrations exist:
 - No production data deletion
 - No data type changes on existing columns
 - No migration executed against the operational laundry DB
-- Test database is isolated and refreshed per test run
+- Test database is isolated per test run; `laundry_phase1_test` schema
+  unavailable in current MySQL environment, preventing execution of five HTTP
+  regression tests in `RbacHttpTest.php` (see `TEST_RESULTS.md` Section 4).
 
 ## 6. Rollback Policy
 
