@@ -49,6 +49,13 @@ const totalPages = computed(() => Math.max(1, result.value?.meta.last_page ?? 1)
 
 const canRequest = computed(() => auth.hasPermission('bi.refunds.request'))
 const canApprove = computed(() => auth.hasPermission('bi.refunds.approve'))
+const canReject = computed(() => auth.hasPermission('bi.refunds.reject'))
+const canPay = computed(() => auth.hasPermission('bi.refunds.pay'))
+const canVoid = computed(() => auth.hasPermission('bi.refunds.void'))
+// The action panel is only rendered when at least one workflow action is allowed.
+const canManage = computed(
+  () => canApprove.value || canReject.value || canPay.value || canVoid.value,
+)
 
 const form = ref({
   jenis_refund: 'pembayaran',
@@ -291,11 +298,11 @@ onMounted(() => load())
         />
         <BiDataTable v-else :rows="result?.items ?? []" :columns="columns" :loading="loading">
           <template #actions="{ row }">
-            <div v-if="canApprove" class="flex flex-wrap gap-1">
-              <Button size="xs" variant="link" @click="openAction(row, 'approve')">Setujui</Button>
-              <Button size="xs" variant="link" @click="openAction(row, 'reject')">Tolak</Button>
-              <Button size="xs" variant="link" @click="openAction(row, 'pay')">Bayar</Button>
-              <Button size="xs" variant="link" @click="openAction(row, 'void')">Void</Button>
+            <div v-if="canManage" class="flex flex-wrap gap-1">
+              <Button v-if="canApprove" size="xs" variant="link" @click="openAction(row, 'approve')">Setujui</Button>
+              <Button v-if="canReject" size="xs" variant="link" @click="openAction(row, 'reject')">Tolak</Button>
+              <Button v-if="canPay" size="xs" variant="link" @click="openAction(row, 'pay')">Bayar</Button>
+              <Button v-if="canVoid" size="xs" variant="link" @click="openAction(row, 'void')">Void</Button>
             </div>
             <span v-else class="text-xs text-gray-400">-</span>
           </template>

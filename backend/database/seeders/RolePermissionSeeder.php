@@ -33,6 +33,11 @@ class RolePermissionSeeder extends Seeder
             'orders.update',
             'orders.update-status',
             'orders.delete',
+            // Laundry status mutation is Karyawan-only; Owner/Admin are read-only.
+            // This permission is used by the V1 laundry process UI; the V2 equivalent
+            // is bi.orders.update-status which is granted only to Karyawan.
+            // V1-specific permission orders.update-status-laundry is granted to Karyawan
+            // and tracked separately from the V2 bi.* permission structure.
             'payments.view',
             'payments.create',
             'laundry.view',
@@ -63,6 +68,11 @@ class RolePermissionSeeder extends Seeder
             'name' => 'admin',
             'guard_name' => 'web',
         ]);
+
+        // NOTE: Admin does not manage operational, customers, regions, audit, expenses.
+        // The backend V2 permissions are handled by the V2 migrations which grant
+        // Bi V2 Finance view-only rights to Admin. Admin is intentionally NOT given
+        // bi.audit.view to enforce the approved audit log removal.
 
         $admin->givePermissionTo([
             // Dashboard
@@ -98,11 +108,19 @@ class RolePermissionSeeder extends Seeder
             // Payments
             'payments.view',
 
-            // Laundry
+            // Laundry (Read only via BI V2)
             'laundry.view',
 
             // Delivery
             'delivery.view',
+
+            // BI V2 Operations (View only)
+            'bi.reports.operational.view',
+
+            // BI V2 Finance (View only for BI finance module)
+            'bi.finance.dashboard.view',
+            'bi.finance.reports.view',
+            'bi.finance.transactions.view',
 
             // Reports & Finance
             'reports.view',
@@ -129,8 +147,10 @@ class RolePermissionSeeder extends Seeder
             'service-times.view',
             'payment-methods.view',
             'orders.view',
-            'orders.update-status',
             'orders.delete',
+            // Laundry status mutation is Karyawan-only; Owner/Admin are read-only.
+            // This permission is used by the V1 laundry process UI; the V2 equivalent
+            // is bi.orders.update-status which is granted only to Karyawan.
             'payments.view',
             'delivery.view',
             'delivery.assign',
@@ -162,6 +182,7 @@ class RolePermissionSeeder extends Seeder
             'laundry.view',
             'laundry.update',
             'delivery.view',
+            'delivery.update',
             'delivery.assign',
             'delivery.verify',
         ]);

@@ -228,13 +228,14 @@ class OrderIntegrityTest extends V2TestCase
     {
         $this->setClock('2026-11-29 08:00:00');
         $owner = $this->userWithRole('owner');
+        $karyawan = $this->userWithRole('karyawan');
         $orders = app(OrderService::class);
 
         $waiting = $orders->create($this->payload([
             ['id_layanan' => Layanan::query()->firstOrFail()->id_layanan, 'jumlah' => 1],
         ], ['no_hp' => '081666666666']), $owner);
 
-        $this->actingAs($owner, 'sanctum')->postJson(
+        $this->actingAs($karyawan, 'sanctum')->postJson(
             '/api/v2/orders/'.$waiting->id_pesanan.'/status',
             ['status' => 'dibatalkan', 'keterangan' => 'Pelanggan membatalkan.']
         )->assertOk()->assertJsonPath('data.status_pesanan', 'dibatalkan');
@@ -248,7 +249,7 @@ class OrderIntegrityTest extends V2TestCase
         $this->assertSame('menunggu', $history[1]->status_sebelumnya);
         $this->assertSame('dibatalkan', $history[1]->status_selanjutnya);
         $this->assertSame('Pelanggan membatalkan.', $history[1]->keterangan);
-        $this->assertSame($owner->id, $history[1]->id_user);
+        $this->assertSame($karyawan->id, $history[1]->id_user);
 
         $audits = $this->orderAudits((int) $waiting->id_pesanan);
         $this->assertCount(2, $audits);
@@ -279,18 +280,19 @@ class OrderIntegrityTest extends V2TestCase
     {
         $this->setClock('2026-11-29 08:30:00');
         $owner = $this->userWithRole('owner');
+        $karyawan = $this->userWithRole('karyawan');
         $order = app(OrderService::class)->create($this->payload([
             ['id_layanan' => Layanan::query()->firstOrFail()->id_layanan, 'jumlah' => 1],
         ], ['no_hp' => '081888888888']), $owner);
 
         foreach (['diproses', 'finishing'] as $target) {
-            $this->actingAs($owner, 'sanctum')->postJson(
+            $this->actingAs($karyawan, 'sanctum')->postJson(
                 '/api/v2/orders/'.$order->id_pesanan.'/status',
                 ['status' => $target, 'keterangan' => 'Lanjut ke '.$target.'.']
             )->assertOk()->assertJsonPath('data.status_pesanan', $target);
         }
 
-        $this->actingAs($owner, 'sanctum')->postJson(
+        $this->actingAs($karyawan, 'sanctum')->postJson(
             '/api/v2/orders/'.$order->id_pesanan.'/status',
             ['status' => 'siap_diambil', 'keterangan' => 'Menunggu diambil.']
         )->assertOk()
@@ -648,7 +650,7 @@ class OrderIntegrityTest extends V2TestCase
         $this->actingAs($owner, 'sanctum')->postJson(
             '/api/v2/orders/'.$order->id_pesanan.'/status',
             ['status' => 'proses_laundry']
-        )->assertStatus(422)->assertJsonValidationErrors('status');
+        )->assertStatus(403);
 
         try {
             app(OrderService::class)->transition($order, 'proses_laundry', $owner);

@@ -276,6 +276,10 @@ class PaymentAttemptService
                 'action' => $isRetry ? 'retried' : 'created',
             ]);
 
+            if ($status === self::STATUS_BERHASIL) {
+                app(\App\Services\V2\Finance\CustomerAdvanceService::class)->recordFromPaymentAttempt($payment, $actor);
+            }
+
             return $this->loadAttempt($payment);
         }, 3);
     }
@@ -362,6 +366,8 @@ class PaymentAttemptService
                 'last_attempt_id' => $payment->getKey(),
                 'action' => 'verified',
             ]);
+
+            app(\App\Services\V2\Finance\CustomerAdvanceService::class)->recordFromPaymentAttempt($payment, $actor);
 
             return ['payment' => $this->loadAttempt($payment)];
         }, 3);

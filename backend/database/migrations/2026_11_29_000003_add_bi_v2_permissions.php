@@ -26,6 +26,7 @@ return new class extends Migration
             'bi.payments.audit',
             'bi.refunds.request',
             'bi.refunds.approve',
+            'bi.refunds.pay',
             'bi.refunds.view',
             'bi.expenses.view',
             'bi.expenses.create',
@@ -76,16 +77,20 @@ return new class extends Migration
             'bi.reports.operational.view',
             'bi.payments.view',
             'bi.payments.create',
+            'bi.refunds.request',
             'bi.logistics.view',
             'bi.logistics.update',
             'bi.logistics.manage',
             'bi.orders.view',
             'bi.orders.manage',
+            'bi.orders.update-status',
+            'bi.delivery.update-status',
         ],
         'kurir' => [
             'bi.dashboard.view',
             'bi.logistics.view',
             'bi.logistics.update',
+            'bi.delivery.update-status',
         ],
     ];
 

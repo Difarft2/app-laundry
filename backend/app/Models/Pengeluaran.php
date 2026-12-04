@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\V2\ExpenseCategory;
+use App\Models\V2\ExpensePayment;
 use App\Models\V2\ExpenseStatusHistory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -31,6 +32,19 @@ class Pengeluaran extends Model
         'source_component',
         'is_automatic',
         'status_pengeluaran',
+        'payment_status',
+        'paid_amount',
+        'paid_at',
+        'payment_verified',
+        'payment_verified_at',
+        'payment_verified_by',
+        'payment_evidence',
+        'payment_note',
+        'last_payment_at',
+        'approval_status',
+        'approval_required',
+        'approved_at',
+        'approved_by',
         'biaya_benar_dikeluarkan',
         'tidak_dapat_dikembalikan',
         'bukti_biaya',
@@ -53,6 +67,13 @@ class Pengeluaran extends Model
             'tidak_dapat_dikembalikan' => 'bool',
             'status_changed_at' => 'datetime',
             'void_at' => 'datetime',
+            'paid_amount' => 'decimal:2',
+            'paid_at' => 'datetime',
+            'payment_verified' => 'bool',
+            'payment_verified_at' => 'datetime',
+            'last_payment_at' => 'datetime',
+            'approval_required' => 'bool',
+            'approved_at' => 'datetime',
         ];
     }
 
@@ -69,5 +90,17 @@ class Pengeluaran extends Model
     public function statusHistories(): HasMany
     {
         return $this->hasMany(ExpenseStatusHistory::class, 'id_pengeluaran', 'id_pengeluaran');
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(ExpensePayment::class, 'id_pengeluaran', 'id_pengeluaran');
+    }
+
+    public function getRemainingPaymentAmountAttribute(): float
+    {
+        $remaining = (float) $this->jumlah - (float) ($this->paid_amount ?? 0);
+
+        return round(max(0, $remaining), 2);
     }
 }

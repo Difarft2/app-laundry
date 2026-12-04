@@ -6,6 +6,7 @@ use App\Models\MetodePembayaran;
 use App\Models\Pembayaran;
 use App\Models\Pesanan;
 use App\Models\V2\BiAuditTrail;
+use App\Models\V2\CashAccount;
 use App\Models\V2\PaymentReconciliation;
 use App\Models\V2\Refund;
 use App\Models\V2\RefundEvent;
@@ -14,16 +15,26 @@ use Tests\V2TestCase;
 
 class RefundTest extends V2TestCase
 {
+    private CashAccount $refundCashAccount;
+
     protected function setUp(): void
     {
         parent::setUp();
         $this->seedMasterData();
+        $this->refundCashAccount = CashAccount::create([
+            'kode_akun' => 'TEST-RFD-001',
+            'nama_akun' => 'Kas Refund Test',
+            'tipe_akun' => 'tunai',
+            'is_default' => false,
+            'is_active' => true,
+        ]);
     }
 
     public function test_expired_funds_refund_requires_owner_approval_and_respects_attempt_cap(): void
     {
         $this->setClock('2026-11-29 08:00:00');
         $owner = $this->userWithRole('owner');
+        $karyawan = $this->userWithRole('karyawan');
         $transfer = MetodePembayaran::where('kode', 'transfer_bank')->firstOrFail();
         $order = $this->orderWithLines([['harga' => 100000, 'jumlah' => 1]]);
 
@@ -43,7 +54,7 @@ class RefundTest extends V2TestCase
         $payment = Pembayaran::findOrFail($paymentId);
         $this->assertSame('kedaluwarsa', $payment->status_pembayaran);
 
-        $requestRefund = $this->actingAs($owner, 'sanctum')->postJson('/api/v2/refunds', [
+        $requestRefund = $this->actingAs($karyawan, 'sanctum')->postJson('/api/v2/refunds', [
             'id_pesanan' => $order->id_pesanan,
             'id_pembayaran' => $paymentId,
             'jenis_refund' => 'expired_funds',
@@ -68,7 +79,7 @@ class RefundTest extends V2TestCase
         $this->assertSame('diajukan', $refund->status);
         $this->assertSame('expired_funds', $refund->jenis_refund);
         $this->assertMoney(100000, $refund->nominal);
-        $this->assertSame($owner->id, $refund->requested_by);
+        $this->assertSame($karyawan->id, $refund->requested_by);
         $this->assertSame('MUTASI-20261129-001', $refund->evidence_reference);
         $this->assertNull($refund->verified_amount);
         $this->assertNull($refund->approved_at);
@@ -78,13 +89,13 @@ class RefundTest extends V2TestCase
             'id_refund' => $refundId,
             'action' => 'requested',
             'status_selanjutnya' => 'diajukan',
-            'actor_id' => $owner->id,
+            'actor_id' => $karyawan->id,
         ]);
         $this->assertDatabaseHas('bi_audit_trails', [
             'entity_type' => 'refund',
             'entity_id' => $refundId,
             'action' => 'request',
-            'actor_id' => $owner->id,
+            'actor_id' => $karyawan->id,
         ]);
 
         $approve = $this->actingAs($owner, 'sanctum')->postJson("/api/v2/refunds/{$refundId}/approve", [
@@ -130,6 +141,7 @@ class RefundTest extends V2TestCase
 
         $pay = $this->actingAs($owner, 'sanctum')->postJson("/api/v2/refunds/{$refundId}/pay", [
             'reference_number' => 'REFUND-EXPIRED-001',
+            'cash_account_id' => $this->refundCashAccount->id_cash_account,
         ]);
         $pay->assertOk()
             ->assertJsonPath('data.status', 'dibayarkan')
@@ -178,7 +190,7 @@ class RefundTest extends V2TestCase
         $this->assertSame('REFUND-EXPIRED-001', $payAudit->after['reference_number']);
         $this->assertNotNull($payAudit->occurred_at);
 
-        $overCap = $this->actingAs($owner, 'sanctum')->postJson('/api/v2/refunds', [
+        $overCap = $this->actingAs($karyawan, 'sanctum')->postJson('/api/v2/refunds', [
             'id_pesanan' => $order->id_pesanan,
             'id_pembayaran' => $paymentId,
             'jenis_refund' => 'expired_funds',
@@ -196,6 +208,7 @@ class RefundTest extends V2TestCase
     {
         $this->setClock('2026-11-29 10:00:00');
         $owner = $this->userWithRole('owner');
+        $karyawan = $this->userWithRole('karyawan');
         $cash = MetodePembayaran::where('kode', 'tunai')->firstOrFail();
         $order = $this->orderWithLines([['harga' => 50000, 'jumlah' => 1]]);
 
@@ -208,7 +221,7 @@ class RefundTest extends V2TestCase
             'idempotency_key' => $this->uuid(),
         ])->assertCreated();
 
-        $over = $this->actingAs($owner, 'sanctum')->postJson('/api/v2/refunds', [
+        $over = $this->actingAs($karyawan, 'sanctum')->postJson('/api/v2/refunds', [
             'id_pesanan' => $order->id_pesanan,
             'jenis_refund' => 'pembayaran',
             'nominal' => 60000,
@@ -217,7 +230,7 @@ class RefundTest extends V2TestCase
         ]);
         $over->assertStatus(422);
 
-        $ok = $this->actingAs($owner, 'sanctum')->postJson('/api/v2/refunds', [
+        $ok = $this->actingAs($karyawan, 'sanctum')->postJson('/api/v2/refunds', [
             'id_pesanan' => $order->id_pesanan,
             'jenis_refund' => 'pembayaran',
             'nominal' => 30000,
@@ -228,7 +241,7 @@ class RefundTest extends V2TestCase
         $refundId = $ok->json('data.id_refund');
         $this->assertMoney(30000, Refund::findOrFail($refundId)->nominal);
 
-        $overRemaining = $this->actingAs($owner, 'sanctum')->postJson('/api/v2/refunds', [
+        $overRemaining = $this->actingAs($karyawan, 'sanctum')->postJson('/api/v2/refunds', [
             'id_pesanan' => $order->id_pesanan,
             'jenis_refund' => 'pembayaran',
             'nominal' => 25000,
@@ -237,7 +250,7 @@ class RefundTest extends V2TestCase
         ]);
         $overRemaining->assertStatus(422);
 
-        $remaining = $this->actingAs($owner, 'sanctum')->postJson('/api/v2/refunds', [
+        $remaining = $this->actingAs($karyawan, 'sanctum')->postJson('/api/v2/refunds', [
             'id_pesanan' => $order->id_pesanan,
             'jenis_refund' => 'pembayaran',
             'nominal' => 20000,
@@ -256,6 +269,7 @@ class RefundTest extends V2TestCase
     public function test_paid_refund_uses_paid_at_period_basis_and_f12_may_go_negative(): void
     {
         $owner = $this->userWithRole('owner');
+        $karyawan = $this->userWithRole('karyawan');
         $cash = MetodePembayaran::where('kode', 'tunai')->firstOrFail();
 
         // Payment received in October; refund paid in November => F-11 is November-based.
@@ -273,7 +287,7 @@ class RefundTest extends V2TestCase
             'idempotency_key' => $this->uuid(),
         ])->assertCreated();
 
-        $refundInNov = $this->actingAs($owner, 'sanctum')->postJson('/api/v2/refunds', [
+        $refundInNov = $this->actingAs($karyawan, 'sanctum')->postJson('/api/v2/refunds', [
             'id_pesanan' => $order->id_pesanan,
             'jenis_refund' => 'pembayaran',
             'nominal' => 50000,
@@ -285,6 +299,7 @@ class RefundTest extends V2TestCase
         $this->setClock('2026-11-15 10:00:00');
         $this->actingAs($owner, 'sanctum')->postJson("/api/v2/refunds/{$refundInNov}/pay", [
             'reference_number' => 'REF-NOV',
+            'cash_account_id' => $this->refundCashAccount->id_cash_account,
         ])->assertOk();
 
         $paidRefund = Refund::findOrFail($refundInNov);
@@ -305,7 +320,7 @@ class RefundTest extends V2TestCase
             'idempotency_key' => $this->uuid(),
         ])->assertCreated();
 
-        $refundDec = $this->actingAs($owner, 'sanctum')->postJson('/api/v2/refunds', [
+        $refundDec = $this->actingAs($karyawan, 'sanctum')->postJson('/api/v2/refunds', [
             'id_pesanan' => $order2->id_pesanan,
             'jenis_refund' => 'pembayaran',
             'nominal' => 10000,
@@ -316,6 +331,7 @@ class RefundTest extends V2TestCase
         $this->setClock('2026-12-05 10:00:00');
         $this->actingAs($owner, 'sanctum')->postJson("/api/v2/refunds/{$refundDec}/pay", [
             'reference_number' => 'REF-DEC',
+            'cash_account_id' => $this->refundCashAccount->id_cash_account,
         ])->assertOk();
 
         $this->setClock('2026-11-30 23:59:59');
@@ -338,8 +354,9 @@ class RefundTest extends V2TestCase
     {
         $this->setClock('2026-11-29 08:00:00');
         [$owner, $order, $paymentId] = $this->expiredPayment(30000);
+        $karyawan = $this->userWithRole('karyawan');
 
-        $response = $this->actingAs($owner, 'sanctum')->postJson('/api/v2/refunds', [
+        $response = $this->actingAs($karyawan, 'sanctum')->postJson('/api/v2/refunds', [
             'id_pesanan' => $order->id_pesanan,
             'id_pembayaran' => $paymentId,
             'jenis_refund' => 'expired_funds',
@@ -358,8 +375,9 @@ class RefundTest extends V2TestCase
     {
         $this->setClock('2026-11-29 08:00:00');
         [$owner, $order, $paymentId] = $this->expiredPayment(50000);
+        $karyawan = $this->userWithRole('karyawan');
 
-        $refundId = $this->actingAs($owner, 'sanctum')->postJson('/api/v2/refunds', [
+        $refundId = $this->actingAs($karyawan, 'sanctum')->postJson('/api/v2/refunds', [
             'id_pesanan' => $order->id_pesanan,
             'id_pembayaran' => $paymentId,
             'jenis_refund' => 'expired_funds',
@@ -402,7 +420,7 @@ class RefundTest extends V2TestCase
         $this->assertSame('TXN-88441', $approvedEvent->metadata['evidence_reference']);
         $this->assertSame('Mutasi cocok dengan bukti transfer', $approvedEvent->metadata['evidence_confirmation']);
 
-        $this->actingAs($owner, 'sanctum')->postJson('/api/v2/refunds', [
+        $this->actingAs($karyawan, 'sanctum')->postJson('/api/v2/refunds', [
             'id_pesanan' => $order->id_pesanan,
             'id_pembayaran' => $paymentId,
             'jenis_refund' => 'expired_funds',
@@ -433,6 +451,7 @@ class RefundTest extends V2TestCase
         $this->actingAs($owner, 'sanctum')
             ->postJson("/api/v2/refunds/{$refund->id_refund}/pay", [
                 'reference_number' => 'REF-BELUM-VERIF',
+                'cash_account_id' => $this->refundCashAccount->id_cash_account,
             ])
             ->assertStatus(422)
             ->assertJsonValidationErrors('verified_amount');

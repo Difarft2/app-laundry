@@ -5,11 +5,14 @@ import {
   BoxIcon,
   BoxTappedIcon,
   CartIcon,
+  ChevronUpDownIcon,
   ClockIcon,
   DatabaseIcon,
   DollarIcon,
   DownloadIcon,
   EyeIcon,
+  FolderIcon,
+  FolderOpenIcon,
   GearIcon,
   HourglassIcon,
   InboxIcon,
@@ -27,196 +30,189 @@ import {
   UserCircleIcon,
   UsersIcon,
 } from '@/icons/layout'
-import { BI_V2_DENIED_ROLES } from '@/constants/roles'
 import type { NavItem, SubItemGroup } from './types'
 
-export const navItems: NavItem[] = [
-  {
-    icon: LayoutGridIcon,
-    name: 'Dashboard',
-    path: '/',
-    section: 'Operasional',
-  },
+// ── Dashboard (standalone) ──────────────────────────────────────────────────
+export const dashboardItem: NavItem = {
+  icon: LayoutGridIcon,
+  name: 'Dashboard',
+  path: '/',
+  section: 'Manajemen Operasional',
+}
+
+// ── Manajemen Operasional ───────────────────────────────────────────────────
+export const operationalItems: NavItem[] = [
   {
     icon: CartIcon,
     name: 'Pesanan',
     readOnlyName: 'Riwayat Pesanan',
     path: '/orders',
     permission: 'orders.view',
-    section: 'Operasional',
+    section: 'Manajemen Operasional',
+  },
+  {
+    icon: TableIcon,
+    name: 'Pembayaran',
+    path: '/payments',
+    permission: 'payments.view',
+    section: 'Manajemen Operasional',
+  },
+  {
+    icon: UserCircleIcon,
+    name: 'Pelanggan',
+    path: '/customers',
+    permission: 'bi.customers.view',
+    section: 'Manajemen Operasional',
+    // NOTE: Pelanggan menu/script does not manage, only shows matching batch.
+    // No admin action widget upon deliberate spec restrictions.
+  },
+  {
+    icon: TaskIcon,
+    name: 'Proses Laundry',
+    path: '/laundry-process',
+    permission: 'laundry.view',
+    section: 'Manajemen Operasional',
+    // Requirement 6: Owner/Admin dapat melihat (read-only), Karyawan full access.
   },
   {
     icon: TruckDeliveryIcon,
-    name: 'Antar-Jemput',
+    name: 'Kurir',
     path: '/pickup-delivery',
     permission: 'delivery.view',
-    section: 'Operasional',
+    section: 'Manajemen Operasional',
   },
 ]
 
-/**
- * Submenu BI V2 dikelompokkan per fungsi. Owner dan Admin memakai versi
- * berkelompok ini; role lain tetap memakai daftar datar dari `subItems`.
- */
-const biV2SubItemGroups: SubItemGroup[] = [
+// ── Manajemen Keuangan ──────────────────────────────────────────────────────
+export const financeItems: NavItem[] = [
   {
-    label: 'Dashboard',
-    items: [
-      {
-        icon: PieChartIcon,
-        name: 'Dashboard Owner',
-        path: '/bi/v2/dashboard',
-        permission: 'bi.finance.view',
-      },
-      {
-        icon: TaskIcon,
-        name: 'Dashboard Operasional',
-        path: '/bi/v2/dashboard/operational',
-        permission: 'bi.reports.operational.view',
-      },
-      {
-        icon: TruckDeliveryIcon,
-        name: 'Dashboard Kurir',
-        path: '/bi/v2/dashboard/courier',
-        permission: 'bi.logistics.view',
-      },
-    ],
+    icon: PieChartIcon,
+    name: 'Dashboard Keuangan',
+    path: '/keuangan/dashboard',
+    permission: 'bi.finance.dashboard.view',
+    section: 'Manajemen Keuangan',
   },
   {
-    label: 'Laporan',
-    items: [
-      {
-        icon: BarChartIcon,
-        name: 'Laporan',
-        path: '/bi/v2/reports',
-        permission: 'bi.reports.operational.view',
-      },
-      {
-        icon: ListIcon,
-        name: 'Laporan Operasional',
-        path: '/bi/v2/reports/operational',
-        permission: 'bi.reports.operational.view',
-      },
-      { icon: DownloadIcon, name: 'Ekspor', path: '/bi/v2/exports', permission: 'bi.export' },
-    ],
+    icon: DollarIcon,
+    name: 'Pemasukan',
+    path: '/keuangan/pemasukan',
+    permission: 'bi.finance.reports.view',
+    section: 'Manajemen Keuangan',
   },
   {
-    label: 'Keuangan',
-    items: [
-      {
-        icon: DollarIcon,
-        name: 'Pembayaran',
-        path: '/bi/v2/payments',
-        permission: 'bi.payments.view',
-      },
-      {
-        icon: HourglassIcon,
-        name: 'Payment Attempts',
-        path: '/bi/v2/payments/attempts',
-        permission: 'bi.payments.view',
-      },
-      {
-        icon: BanknoteUndoIcon,
-        name: 'Refund',
-        path: '/bi/v2/refunds',
-        permission: 'bi.refunds.view',
-      },
-      {
-        icon: TicketIcon,
-        name: 'Pengeluaran',
-        path: '/bi/v2/expenses',
-        permission: 'bi.expenses.view',
-      },
-    ],
+    icon: ArchiveIcon,
+    name: 'Saldo Awal',
+    path: '/keuangan/saldo-awal',
+    permission: 'bi.finance.cash_accounts.manage',
+    section: 'Manajemen Keuangan',
   },
   {
-    label: 'Data & Pelanggan',
-    items: [
-      {
-        icon: UserCircleIcon,
-        name: 'Pelanggan',
-        path: '/bi/v2/customers',
-        permission: 'bi.customers.view',
-      },
-      { icon: MapIcon, name: 'Region', path: '/bi/v2/regions', permission: 'bi.regions.view' },
-    ],
+    icon: TicketIcon,
+    name: 'Refund',
+    path: '/keuangan/refund',
+    permission: 'bi.refunds.view',
+    section: 'Manajemen Keuangan',
   },
   {
-    label: 'Audit & Pengawasan',
-    items: [{ icon: EyeIcon, name: 'Audit', path: '/bi/v2/audit', permission: 'bi.audit.view' }],
+    icon: BarChartIcon,
+    name: 'Laporan Laba Rugi',
+    path: '/keuangan/laba-rugi',
+    permission: 'bi.finance.reports.view',
+    section: 'Manajemen Keuangan',
+  },
+  {
+    icon: ChevronUpDownIcon,
+    name: 'Arus Kas',
+    path: '/keuangan/arus-kas',
+    permission: 'bi.finance.reports.view',
+    section: 'Manajemen Keuangan',
+  },
+  {
+    icon: FolderIcon,
+    name: 'Laporan Keuangan',
+    path: '/keuangan/laporan',
+    permission: 'bi.finance.reports.view',
+    section: 'Manajemen Keuangan',
   },
 ]
 
-export const othersItems: NavItem[] = [
+// ── Administrasi ────────────────────────────────────────────────────────────
+export const adminItems: NavItem[] = [
+  {
+    icon: UsersIcon,
+    name: 'Pengguna',
+    path: '/admin/pengguna',
+    permission: 'users.view',
+    section: 'Administrasi',
+  },
+  {
+    icon: KeyIcon,
+    name: 'Role & Permission',
+    path: '/admin/role-permission',
+    permission: 'roles.manage',
+    adminOnly: true,
+    section: 'Administrasi',
+  },
+  {
+    icon: ArchiveIcon,
+    name: 'Persetujuan',
+    path: '/admin/persetujuan',
+    permission: 'bi.finance.expense_approval.view',
+    section: 'Administrasi',
+  },
+  {
+    icon: GearIcon,
+    name: 'Pengaturan Sistem',
+    path: '/admin/pengaturan',
+    permission: 'settings.manage',
+    section: 'Administrasi',
+  },
+]
+
+// ── Legacy / backward compatibility items (tidak tampil di sidebar utama) ──
+export const legacyItems: NavItem[] = [
   {
     icon: TagIcon,
     name: 'Layanan',
     path: '/services',
     permission: 'services.view',
-    section: 'Master Data',
+    section: 'Manajemen Operasional',
   },
   {
     icon: ClockIcon,
     name: 'Waktu Layanan',
     path: '/service-times',
     permission: 'service-times.view',
-    section: 'Master Data',
+    section: 'Manajemen Operasional',
   },
   {
     icon: DollarIcon,
     name: 'Metode Pembayaran',
     path: '/payment-methods',
     permission: 'payment-methods.view',
-    section: 'Master Data',
-  },
-  {
-    icon: TableIcon,
-    name: 'Riwayat Pembayaran',
-    path: '/payments',
-    permission: 'payments.view',
-    section: 'Keuangan',
-  },
-  {
-    icon: UserCircleIcon,
-    name: 'Pengguna',
-    path: '/users',
-    permission: 'users.view',
-    section: 'Pengguna & Akses',
+    section: 'Manajemen Operasional',
   },
   {
     icon: BarChartIcon,
     name: 'Laporan & Histori',
     path: '/reports',
     permission: 'reports.view',
-    // Hanya disembunyikan dari sidebar Admin. Route, API, dan permission tetap.
+    section: 'Manajemen Keuangan',
     hiddenForRoles: ['admin'],
-  },
-  {
-    icon: DatabaseIcon,
-    name: 'BI V2',
-    path: '/bi/v2',
-    new: true,
-    permission: 'bi.dashboard.view',
-    hiddenForRoles: BI_V2_DENIED_ROLES,
-    section: 'Analitik',
-    subItems: biV2SubItemGroups.flatMap((group) => group.items),
-    subItemGroups: biV2SubItemGroups,
-  },
-  {
-    icon: GearIcon,
-    name: 'Pengaturan',
-    path: '/settings',
-    permission: 'settings.manage',
-    section: 'Pengaturan',
   },
   {
     icon: LockIcon,
     name: 'Manajemen Akses',
     adminOnly: true,
-    section: 'Pengguna & Akses',
+    section: 'Administrasi',
     subItems: [
       { icon: KeyIcon, name: 'Role Permission', path: '/settings/role-permission' },
       { icon: UsersIcon, name: 'User Permission', path: '/settings/user-permission' },
     ],
   },
 ]
+
+// ── Legacy exports untuk backward compatibility ────────────────────────────
+export const navItems: NavItem[] = [dashboardItem, ...operationalItems]
+
+export const othersItems: NavItem[] = [...financeItems, ...adminItems, ...legacyItems]

@@ -19,7 +19,13 @@ export const useAuthStore = defineStore('auth', () => {
   const role = computed(() => (user.value ? dashboardRoleFromRoles(user.value.roles) : null))
   const roleName = computed(() => (role.value ? roleLabel(role.value) : 'Pengguna'))
 
-  const hasPermission = (permission: string): boolean => permissions.value.includes(permission)
+  const hasPermission = (permission: string): boolean => {
+    // Handle OR permissions (pipe-separated): "permA|permB" matches if user has ANY
+    if (permission.includes('|')) {
+      return permission.split('|').some((p) => permissions.value.includes(p.trim()))
+    }
+    return permissions.value.includes(permission)
+  }
 
   const hasRole = (expected: string): boolean => user.value?.roles.includes(expected) ?? false
 

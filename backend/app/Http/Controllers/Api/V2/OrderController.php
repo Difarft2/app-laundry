@@ -92,7 +92,6 @@ class OrderController extends V2Controller
 
     public function transition(UpdateOrderStatusRequest $request, Pesanan $order)
     {
-        $this->access->allow($this->actor($request), 'bi.orders.manage');
         $data = $request->orderData();
 
         try {

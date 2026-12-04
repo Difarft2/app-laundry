@@ -182,7 +182,7 @@ Route::prefix('v1')->group(function () {
                 ->middleware('permission:orders.view');
 
             Route::post('/{order}/delivery', [OrderController::class, 'createDelivery'])
-                ->middleware('permission:orders.update-status');
+                ->middleware('permission:delivery.assign');
 
             Route::put('/{order}', [OrderController::class, 'update'])
                 ->middleware('permission:orders.update');
@@ -247,3 +247,4 @@ require __DIR__.'/api/v2/logistics.php';
 require __DIR__.'/api/v2/audit.php';
 require __DIR__.'/api/v2/kpi.php';
 require __DIR__.'/api/v2/reports.php';
+require __DIR__.'/api/v2/finance.php';

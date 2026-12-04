@@ -1,5 +1,10 @@
 # Laporan Akhir Implementasi BI V2 — Pemuda Laundry
 
+> **ARCHIVED / SUPERSEDED (3 Dec 2026):** Dokumen historis. Kontrak akses di
+> dokumen ini sudah tidak berlaku. Sumber kebenaran RBAC saat ini:
+> `docs/audit/FEATURE_MATRIX.md`. Jangan gunakan dokumen ini untuk verifikasi
+> izin/role terkini.
+
 | Informasi | Detail |
 |---|---|
 | Judul | BI V2 Final Verification Report |

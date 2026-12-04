@@ -270,6 +270,8 @@ class RefundService
                 $this->snapshot($refund)
             );
 
+            app(\App\Services\V2\Finance\FinanceRefundService::class)->syncApproved($refund, $actor);
+
             return $this->loadRefund($refund);
         }, 3);
     }
@@ -313,6 +315,8 @@ class RefundService
                 $this->snapshot($refund)
             );
 
+            app(\App\Services\V2\Finance\FinanceRefundService::class)->syncApproved($refund, $actor);
+
             return $this->loadRefund($refund);
         }, 3);
     }
@@ -321,7 +325,7 @@ class RefundService
      * Actual cash outflow. paid_at is mandatory here: only paid refunds are
      * counted in F-11/R-02 and deducted from F-12.
      */
-    public function pay(Refund $refund, User $actor, string $referenceNumber): Refund
+    public function pay(Refund $refund, User $actor, string $referenceNumber, ?int $cashAccountId = null, ?string $idempotencyKey = null): Refund
     {
         $this->assertApprover($actor);
         $referenceNumber = trim($referenceNumber);
@@ -331,8 +335,13 @@ class RefundService
                 'reference_number' => 'Nomor referensi pembayaran refund wajib diisi.',
             ]);
         }
+        if ($cashAccountId === null || $cashAccountId <= 0) {
+            throw ValidationException::withMessages([
+                'cash_account_id' => 'Akun kas sumber refund wajib diisi.',
+            ]);
+        }
 
-        return DB::transaction(function () use ($refund, $actor, $referenceNumber): Refund {
+        return DB::transaction(function () use ($refund, $actor, $referenceNumber, $cashAccountId, $idempotencyKey): Refund {
             $refund = $this->lockRefund($refund);
 
             if ($refund->status !== self::STATUS_DISETUJUI) {
@@ -360,6 +369,14 @@ class RefundService
                 }
             }
 
+            $cashAccount = \App\Models\V2\CashAccount::query()->whereKey($cashAccountId)->lockForUpdate()->first();
+            if (! $cashAccount) {
+                throw ValidationException::withMessages(['cash_account_id' => 'Akun kas sumber tidak ditemukan.']);
+            }
+            if (! $cashAccount->is_active) {
+                throw ValidationException::withMessages(['cash_account_id' => 'Akun kas sumber tidak aktif.']);
+            }
+
             $before = $this->snapshot($refund);
 
             $refund->status = self::STATUS_DIBAYARKAN;
@@ -367,6 +384,22 @@ class RefundService
             $refund->paid_by = $actor->id;
             $refund->reference_number = $referenceNumber;
             $refund->save();
+
+            $cashOutKey = $idempotencyKey ?: ('refund_cash_out:refund:' . $refund->id_refund);
+            $cashOut = app(\App\Services\V2\Finance\CashLedgerService::class)->post([
+                'cash_account_id' => $cashAccount->id_cash_account,
+                'direction' => 'out',
+                'entry_type' => 'external_out',
+                'source_type' => 'refund_payment',
+                'source_id' => $refund->id_refund,
+                'source_ref' => $refund->kode_refund,
+                'amount' => $this->numbers->money($refund->nominal),
+                'occurred_at' => $refund->paid_at,
+                'idempotency_key' => $cashOutKey,
+                'description' => 'Pembayaran refund ' . $refund->kode_refund,
+                'metadata' => ['id_refund' => $refund->id_refund, 'reference_number' => $referenceNumber],
+                'reason' => 'Refund dibayarkan',
+            ], $actor);
 
             $this->recordEvent(
                 $refund,
@@ -423,6 +456,8 @@ class RefundService
 
             $this->syncRefundMetadata($refund);
 
+            app(\App\Services\V2\Finance\FinanceRefundService::class)->markPaid($refund, $actor, $cashOut);
+
             return $this->loadRefund($refund);
         }, 3);
     }
@@ -472,6 +507,8 @@ class RefundService
             );
 
             $this->syncRefundMetadata($refund);
+
+            app(\App\Services\V2\Finance\FinanceRefundService::class)->syncApproved($refund, $actor);
 
             return $this->loadRefund($refund);
         }, 3);

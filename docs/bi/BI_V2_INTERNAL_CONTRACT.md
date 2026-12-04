@@ -1,5 +1,10 @@
 # BI V2 Internal Implementation Contract
 
+> **ARCHIVED / SUPERSEDED (3 Dec 2026):** Dokumen historis. Kontrak akses di
+> dokumen ini sudah tidak berlaku. Sumber kebenaran RBAC saat ini:
+> `docs/audit/FEATURE_MATRIX.md`. Jangan gunakan dokumen ini untuk verifikasi
+> izin/role terkini.
+
 Dokumen ini adalah kontrak teknis internal untuk implementasi V2. V1 tetap stabil dan tidak diubah demi BI.
 
 ## 1. Aturan umum
