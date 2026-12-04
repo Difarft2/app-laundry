@@ -68,7 +68,7 @@ class OrderReceiptImage
         $this->dashedLine($image, $y, $muted);
 
         $qrSize = 190;
-        $qr = imagecreatefromstring($this->qrCode->png($order->kode_pesanan, $qrSize));
+        $qr = imagecreatefromstring($this->qrCode->png(OrderQrCode::payloadFor($order), $qrSize));
 
         if ($qr !== false) {
             imagecopy(
@@ -89,7 +89,7 @@ class OrderReceiptImage
         return (string) ob_get_clean();
     }
 
-    private function dashedLine($image, int $y, int $color): void
+    private function dashedLine(\GdImage $image, int $y, int $color): void
     {
         for ($x = self::PADDING; $x < self::WIDTH - self::PADDING; $x += 12) {
             imageline(
@@ -104,7 +104,7 @@ class OrderReceiptImage
     }
 
     private function text(
-        $image,
+        \GdImage $image,
         string $value,
         int $size,
         int $x,
@@ -123,7 +123,7 @@ class OrderReceiptImage
     }
 
     private function centeredText(
-        $image,
+        \GdImage $image,
         string $value,
         int $size,
         int $y,

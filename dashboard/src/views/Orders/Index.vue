@@ -7,6 +7,7 @@ import RecordPaymentDialog from '@/components/main/payments/RecordPaymentDialog.
 import CreateDeliveryDialog from '@/components/main/orders/CreateDeliveryDialog.vue'
 import DeleteOrderDialog from '@/components/main/orders/DeleteOrderDialog.vue'
 import OrderFormDialog from '@/components/main/orders/OrderFormDialog.vue'
+import OrderInvoiceDialog from '@/components/main/orders/OrderInvoiceDialog.vue'
 import OrderSuccessDialog from '@/components/main/orders/OrderSuccessDialog.vue'
 import UpdateOrderStatusDialog from '@/components/main/orders/UpdateOrderStatusDialog.vue'
 import { Badge } from '@/components/ui/badge'
@@ -40,6 +41,7 @@ import { ORDER_STATUS_OPTIONS, orderStatusColor, orderStatusLabel } from '@/cons
 import {
   ArrowRightIcon,
   CallIcon,
+  DocIcon,
   DollarIcon,
   HorizontalDotsIcon,
   InboxIcon,
@@ -175,6 +177,23 @@ const paymentOpen = ref(false)
 const paymentTarget = ref<Order | null>(null)
 const deliveryOpen = ref(false)
 const deliveryTarget = ref<Order | null>(null)
+
+const invoiceOpen = ref(false)
+const invoiceTarget = ref<Order | null>(null)
+
+const canPrintInvoice = (order: Order): boolean =>
+  order.status_pesanan !== 'dibatalkan'
+
+const openInvoice = (order: Order): void => {
+  invoiceTarget.value = order
+  invoiceOpen.value = true
+}
+
+const invoiceOrder = computed(() => {
+  const target = invoiceTarget.value
+  if (!target) return null
+  return { id_pesanan: target.id_pesanan, kode_pesanan: target.kode_pesanan }
+})
 
 const openStatus = (order: Order) => {
   statusTarget.value = order
@@ -551,6 +570,11 @@ const remainingLabel = (order: Order): string =>
                             Cetak struk
                           </DropdownMenuItem>
 
+                          <DropdownMenuItem v-if="canPrintInvoice(order)" @select="openInvoice(order)">
+                            <DocIcon class="size-5" />
+                            Cetak Invoice
+                          </DropdownMenuItem>
+
                           <DropdownMenuItem
                             v-if="customerWaLink(order)"
                             @select="contactCustomer(order)"
@@ -640,6 +664,8 @@ const remainingLabel = (order: Order): string =>
     </div>
 
     <OrderFormDialog v-model:open="formOpen" @saved="handleSaved" @created="handleCreated" />
+
+    <OrderInvoiceDialog v-model:open="invoiceOpen" :order="invoiceOrder" />
 
     <OrderSuccessDialog v-model:open="successOpen" :order="successOrder" />
 

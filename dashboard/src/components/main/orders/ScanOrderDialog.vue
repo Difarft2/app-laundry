@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode'
+import { ref, watch } from 'vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -35,6 +34,8 @@ import {
 import { normalizeApiError } from '@/services/http'
 import { ordersApi } from '@/services/orders'
 import type { Order, OrderStatus } from '@/types/order'
+import { useOrderQrScanner } from '@/composables/useOrderQrScanner'
+import { extractOrderCode } from '@/utils/order-qr'
 import { formatCurrency, formatDateTime } from '@/utils/format'
 
 const props = defineProps<{ open: boolean }>()
@@ -50,8 +51,6 @@ const order = ref<Order | null>(null)
 const manualCode = ref('')
 const lookupLoading = ref(false)
 const lookupError = ref<string | null>(null)
-const scannerError = ref<string | null>(null)
-const isScanning = ref(false)
 
 const status = ref<OrderStatus>('menunggu')
 const keterangan = ref('')
@@ -59,34 +58,24 @@ const updating = ref(false)
 const updateError = ref<string | null>(null)
 const updateSuccess = ref<string | null>(null)
 
-let scanner: Html5Qrcode | null = null
-
 const statusOptions = LAUNDRY_STATUS_FLOW.map((value) => ({
   value,
   label: orderStatusLabel(value),
 }))
 
-const stopScanner = async () => {
-  if (!scanner || !isScanning.value) return
+const {
+  isScanning,
+  scannerError,
+  start: startScanner,
+  stop: stopScanner,
+} = useOrderQrScanner(SCANNER_ID, onScanSuccess)
 
-  try {
-    await scanner.stop()
-  } catch {
-    // Scanner sudah berhenti saat kamera ditutup browser.
+async function lookup(kode: string) {
+  const clean = extractOrderCode(kode)
+  if (!clean) {
+    lookupError.value = 'Kode pesanan tidak valid. Gunakan format ORD-...'
+    return
   }
-
-  isScanning.value = false
-}
-
-const extractCode = (text: string): string => {
-  const value = text.trim()
-  const match = value.match(/ORD-[0-9A-Za-z-]+/)
-  return (match?.[0] ?? value).toUpperCase()
-}
-
-const lookup = async (kode: string) => {
-  const clean = extractCode(kode)
-  if (!clean) return
 
   lookupLoading.value = true
   lookupError.value = null
@@ -107,46 +96,9 @@ const lookup = async (kode: string) => {
   }
 }
 
-const onScanSuccess = ( decodedText: string) => {
+function onScanSuccess(decodedText: string) {
   if (lookupLoading.value) return
   void lookup(decodedText)
-}
-
-const startScanner = async () => {
-  scannerError.value = null
-
-  if (scanner) {
-    try {
-      await scanner.clear()
-    } catch {
-      // Element scanner mungkin sudah dihapus saat dialog ditutup.
-    }
-    scanner = null
-  }
-
-  await nextTick()
-
-  try {
-    scanner = new Html5Qrcode(SCANNER_ID, {
-      formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
-      verbose: false,
-    })
-
-    await scanner.start(
-      { facingMode: 'environment' },
-      { fps: 10, qrbox: { width: 240, height: 240 } },
-      onScanSuccess,
-      () => {
-        // Frame belum terbaca; tidak perlu ditampilkan sebagai error.
-      },
-    )
-
-    isScanning.value = true
-  } catch {
-    scannerError.value =
-      'Kamera tidak dapat dibuka. Pastikan izin kamera diberikan, lalu gunakan input kode pesanan.'
-    isScanning.value = false
-  }
 }
 
 const submitStatus = async () => {
@@ -193,15 +145,12 @@ watch(
     order.value = null
     manualCode.value = ''
     lookupError.value = null
-    scannerError.value = null
+    scannerError.value = ''
     updateError.value = null
     updateSuccess.value = null
   },
 )
 
-onBeforeUnmount(() => {
-  void stopScanner()
-})
 </script>
 
 <template>

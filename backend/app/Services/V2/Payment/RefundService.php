@@ -58,8 +58,15 @@ class RefundService
     {
         $this->access->allow($actor, 'bi.refunds.request');
 
+        // Kontrak RBAC: Owner hanya mengelola (approve/reject/pay/void),
+        // tidak boleh mengajukan refund. Guard ini tetap berlaku walaupun
+        // database lama masih menyimpan grant `bi.refunds.request` untuk Owner.
+        if ($actor->hasRole('owner')) {
+            abort(403, 'Owner tidak dapat mengajukan refund.');
+        }
+
         return DB::transaction(function () use ($data, $actor): Refund {
-            $order = $this->lockOrder((int) ($data['id_pesanan'] ?? 0));
+            $order = $this->lockOrderByCode((string) ($data['kode_pesanan'] ?? ''));
 
             $jenisRefund = (string) ($data['jenis_refund'] ?? self::JENIS_PEMBAYARAN);
 
@@ -283,6 +290,7 @@ class RefundService
 
         return DB::transaction(function () use ($refund, $actor, $reason): Refund {
             $refund = $this->lockRefund($refund);
+            $this->lockOrder((int) $refund->id_pesanan);
 
             if (! in_array($refund->status, [self::STATUS_DIAJUKAN, self::STATUS_DISETUJUI], true)) {
                 throw new ConflictHttpException('Refund ini tidak dapat ditolak.');
@@ -469,6 +477,7 @@ class RefundService
 
         return DB::transaction(function () use ($refund, $actor, $reason): Refund {
             $refund = $this->lockRefund($refund);
+            $order = $this->lockOrder((int) $refund->id_pesanan);
 
             if (! in_array(
                 $refund->status,
@@ -478,6 +487,7 @@ class RefundService
                 throw new ConflictHttpException('Refund ini tidak dapat di-void.');
             }
 
+            $wasDibayarkan = $refund->status === self::STATUS_DIBAYARKAN;
             $before = $this->snapshot($refund);
             $statusSebelumnya = (string) $refund->status;
 
@@ -508,6 +518,15 @@ class RefundService
 
             $this->syncRefundMetadata($refund);
 
+            // Void refund yang sudah dibayar: batalkan mutasi kas sumber
+            // (append-only void, tidak menghapus, tidak membuat kas/jurnal
+            // fiktif) dan hapus pengakuan refund; total kas + pendapatan
+            // konsisten. `ditolak`/`void` tidak mengurangi cap.
+            if ($wasDibayarkan) {
+                app(\App\Services\V2\Finance\CashLedgerService::class)
+                    ->voidSource('refund_payment', (int) $refund->getKey(), $actor, $reason);
+            }
+
             app(\App\Services\V2\Finance\FinanceRefundService::class)->syncApproved($refund, $actor);
 
             return $this->loadRefund($refund);
@@ -535,7 +554,11 @@ class RefundService
 
         if ($jenisRefund === self::JENIS_PEMBAYARAN) {
             if ($attempt !== null) {
-                $dasar = $attempt->status_pembayaran === 'berhasil' && $attempt->void_at === null
+                // Dasar HANYA amount_applied, pembayaran berhasil & non-void &
+                // tidak terhapus. Bukan jumlah_bayar/total_terbayar.
+                $dasar = $attempt->status_pembayaran === 'berhasil'
+                    && $attempt->void_at === null
+                    && $attempt->deleted_at === null
                     ? $this->numbers->money($attempt->amount_applied)
                     : 0.0;
             } else {
@@ -543,6 +566,7 @@ class RefundService
                     ->where('id_pesanan', $order->getKey())
                     ->where('status_pembayaran', 'berhasil')
                     ->whereNull('void_at')
+                    ->whereNull('deleted_at')
                     ->sum('amount_applied'));
             }
 
@@ -617,6 +641,15 @@ class RefundService
         $this->access->allow($actor, 'bi.refunds.approve');
     }
 
+    private function lockOrderByCode(string $kodePesanan): Pesanan
+    {
+        $order = Pesanan::where('kode_pesanan', $kodePesanan)->lockForUpdate()->first();
+        if ($order === null) {
+            throw ValidationException::withMessages(['kode_pesanan' => 'Nomor nota tidak ditemukan.']);
+        }
+        return $order;
+    }
+
     private function lockOrder(int|string $orderId): Pesanan
     {
         return Pesanan::whereKey($orderId)->lockForUpdate()->firstOrFail();
@@ -681,6 +714,101 @@ class RefundService
             'metadata' => $metadata !== [] ? $metadata : null,
             'occurred_at' => $this->clock->nowForDatabase(),
         ]);
+    }
+
+    /**
+     * Read-only sisa plafon refund. Tidak membuat refund; tidak mengubah data.
+     * Dasar `amount_applied`, status aktif `diajukan/disetujui/dibayarkan`
+     * mengurangi; `ditolak/void` tidak.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public function remaining(array $data): array
+    {
+        $kodePesanan = Str::upper(trim((string) ($data['kode_pesanan'] ?? '')));
+        $jenisRefund = (string) ($data['jenis_refund'] ?? self::JENIS_PEMBAYARAN);
+
+        if (! in_array($jenisRefund, self::JENIS_REFUND, true)) {
+            throw ValidationException::withMessages(['jenis_refund' => 'Jenis refund tidak dikenal.']);
+        }
+
+        $order = Pesanan::where('kode_pesanan', $kodePesanan)->first();
+        if ($order === null) {
+            throw ValidationException::withMessages(['kode_pesanan' => 'Nomor nota tidak ditemukan.']);
+        }
+
+        $attempt = null;
+        if (! empty($data['id_pembayaran'])) {
+            $attempt = Pembayaran::withTrashed()->find((int) $data['id_pembayaran']);
+            if ($attempt === null || (int) $attempt->id_pesanan !== (int) $order->getKey()) {
+                throw ValidationException::withMessages(['id_pembayaran' => 'Pembayaran harus berada pada pesanan yang sama.']);
+            }
+        }
+
+        $verifiedAmount = $attempt === null ? null : $this->verifiedAmountForAttempt($attempt);
+        $sisa = $this->capFor($order, $jenisRefund, $attempt, $verifiedAmount, null);
+
+        $activeQuery = Refund::query()
+            ->where('id_pesanan', $order->getKey())
+            ->whereNotIn('status', [self::STATUS_DITOLAK, self::STATUS_VOID]);
+        $totalRefundAktif = $this->numbers->money((float) (clone $activeQuery)->sum('nominal'));
+
+        // Dasar pembayaran untuk penampilan. HANYA amount_applied.
+        if ($jenisRefund === self::JENIS_PEMBAYARAN) {
+            if ($attempt !== null) {
+                $totalPembayaranApplied = $attempt->status_pembayaran === 'berhasil'
+                    && $attempt->void_at === null
+                    && $attempt->deleted_at === null
+                    ? $this->numbers->money($attempt->amount_applied)
+                    : 0.0;
+            } else {
+                $totalPembayaranApplied = $this->numbers->money((float) Pembayaran::query()
+                    ->where('id_pesanan', $order->getKey())
+                    ->where('status_pembayaran', 'berhasil')
+                    ->whereNull('void_at')
+                    ->whereNull('deleted_at')
+                    ->sum('amount_applied'));
+            }
+        } else {
+            $totalPembayaranApplied = $attempt !== null ? $this->numbers->money($attempt->amount_received) : 0.0;
+        }
+
+        $refundAktif = (clone $activeQuery)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id_refund')
+            ->get()
+            ->map(fn (Refund $refund): array => [
+                'id_refund' => $refund->getKey(),
+                'kode_refund' => $refund->kode_refund,
+                'id_pesanan' => $refund->id_pesanan,
+                'id_pembayaran' => $refund->id_pembayaran,
+                'jenis_refund' => (string) $refund->jenis_refund,
+                'nominal' => $this->numbers->money($refund->nominal),
+                'metode' => (string) $refund->metode,
+                'status' => (string) $refund->status,
+                'alasan' => (string) $refund->alasan,
+                'requested_by' => $refund->requested_by,
+                'approved_by' => $refund->approved_by,
+                'approved_at' => $refund->approved_at?->toDateTimeString(),
+                'paid_at' => $refund->paid_at?->toDateTimeString(),
+                'created_at' => $refund->created_at?->toDateTimeString(),
+            ])
+            ->all();
+
+        return [
+            'kode_pesanan' => $order->kode_pesanan,
+            'id_pesanan' => $order->getKey(),
+            'jenis_refund' => $jenisRefund,
+            'id_pembayaran' => $attempt?->getKey(),
+            'total_pembayaran_applied' => $totalPembayaranApplied,
+            'total_refund_aktif' => $totalRefundAktif,
+            'sisa_nominal_refund' => $sisa,
+            'refund_aktif' => $refundAktif,
+            // Sumber kebenaran batas: `capFor`, bukan total_terbayar.
+            'dasar' => $totalPembayaranApplied,
+            'sudah_direfund' => $totalRefundAktif,
+        ];
     }
 
     private function syncRefundMetadata(Refund $refund): void

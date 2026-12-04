@@ -18,6 +18,8 @@ use App\Services\V2\Shared\BiAccessService;
 use App\Services\V2\Shared\BiClock;
 use App\Services\V2\Shared\BiPeriodService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use InvalidArgumentException;
 
@@ -143,13 +145,42 @@ class AuditController extends V2Controller
      * Void register (Q-21/Q-28): actor, time, reason and the original value
      * stay queryable even though voided rows are excluded from KPI.
      */
-    public function void(AuditQueryRequest $request)
+    public function void(AuditQueryRequest $request): JsonResponse
     {
         $this->authorize($request);
         $period = $this->period($request);
         $filters = $request->validated();
+        $rows = $this->voidRows($this->voidSpecs(), $period);
+        $rows = $this->withVoidActorNames($rows);
+        $perPage = $this->perPage($filters);
+        $page = max((int) ($filters['page'] ?? 1), 1);
+        $total = $rows->count();
 
-        $specs = [
+        return $this->success([
+            'items' => $rows->slice(($page - 1) * $perPage, $perPage)->values()->all(),
+            'pagination' => [
+                'current_page' => $page,
+                'per_page' => $perPage,
+                'total' => $total,
+                'last_page' => max(1, (int) ceil($total / $perPage)),
+            ],
+            'filters' => $this->filterMeta($period),
+        ], 'Audit void berhasil dimuat.');
+    }
+
+    /**
+     * @return array<int, array{
+     *     entity_type: string,
+     *     query: \Illuminate\Database\Eloquent\Builder,
+     *     reference: ?string,
+     *     reference_prefix?: string,
+     *     amount: string,
+     *     status: string,
+     * }>
+     */
+    private function voidSpecs(): array
+    {
+        return [
             [
                 'entity_type' => 'pesanan',
                 'query' => Pesanan::withTrashed()->whereNotNull('void_at'),
@@ -187,14 +218,22 @@ class AuditController extends V2Controller
                 'status' => 'status_antar_jemput',
             ],
         ];
+    }
 
+    /**
+     * @param  array<int, array<string, mixed>>  $specs
+     * @param  array<string, mixed>  $period
+     * @return \Illuminate\Support\Collection<int, array<string, mixed>>
+     */
+    private function voidRows(array $specs, array $period): \Illuminate\Support\Collection
+    {
         $rows = collect();
 
         foreach ($specs as $spec) {
             $spec['query']
                 ->whereBetween('void_at', [$period['start_db'], $period['end_db']])
                 ->get()
-                ->each(function ($model) use (&$rows, $spec): void {
+                ->each(function (Model $model) use (&$rows, $spec): void {
                     $reference = $spec['reference'] !== null
                         ? $model->getAttribute($spec['reference'])
                         : ($spec['reference_prefix'] ?? '').$model->getKey();
@@ -223,13 +262,22 @@ class AuditController extends V2Controller
                 });
         }
 
+        return $rows;
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, array<string, mixed>>  $rows
+     * @return \Illuminate\Support\Collection<int, array<string, mixed>>
+     */
+    private function withVoidActorNames(\Illuminate\Support\Collection $rows): \Illuminate\Support\Collection
+    {
         // Resolve every actor in one query instead of one lookup per void row.
         $actorIds = $rows->pluck('void.void_by')->filter()->unique()->all();
         $actors = $actorIds === []
             ? collect()
             : User::withTrashed()->whereIn('id', $actorIds)->get()->keyBy('id');
 
-        $rows = $rows
+        return $rows
             ->map(function (array $row) use ($actors): array {
                 if ($row['void']['void_by'] !== null) {
                     $row['void']['void_by_name'] = $actors->get((int) $row['void']['void_by'])?->name;
@@ -239,20 +287,6 @@ class AuditController extends V2Controller
             })
             ->sortByDesc('void.void_at')
             ->values();
-        $perPage = $this->perPage($filters);
-        $page = max((int) ($filters['page'] ?? 1), 1);
-        $total = $rows->count();
-
-        return $this->success([
-            'items' => $rows->slice(($page - 1) * $perPage, $perPage)->values()->all(),
-            'pagination' => [
-                'current_page' => $page,
-                'per_page' => $perPage,
-                'total' => $total,
-                'last_page' => max(1, (int) ceil($total / $perPage)),
-            ],
-            'filters' => $this->filterMeta($period),
-        ], 'Audit void berhasil dimuat.');
     }
 
     private function authorize(Request $request): void

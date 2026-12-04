@@ -153,6 +153,8 @@ final class RolePermissionMatrixTest extends V2TestCase
             'POST api/v2/payments/{payment}/retry' => 'bi.payments.create',
             'POST api/v2/payments/{payment}/verify' => 'bi.payments.verify',
             'GET api/v2/refunds' => 'bi.refunds.view',
+            'GET api/v2/refunds/cash-accounts' => 'bi.refunds.pay',
+            'GET api/v2/refunds/remaining' => 'bi.refunds.view',
             'POST api/v2/refunds' => 'bi.refunds.request',
             'POST api/v2/refunds/{refund}/approve' => 'bi.refunds.approve',
             'POST api/v2/refunds/{refund}/pay' => 'bi.refunds.pay',
@@ -394,7 +396,7 @@ final class RolePermissionMatrixTest extends V2TestCase
         sort($expectedKeys);
         sort($actualKeys);
 
-        $this->assertSame(107, count($seen));
+        $this->assertSame(109, count($seen));
         $this->assertSame($expectedKeys, $actualKeys);
     }
 

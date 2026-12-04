@@ -46,6 +46,18 @@ export const ordersApi = {
     return data
   },
 
+  async invoice(id: number): Promise<Blob> {
+    const { data } = await http.get<Blob>(`/orders/${id}/invoice`, {
+      responseType: 'blob',
+    })
+    return data
+  },
+
+  async sendInvoiceWhatsapp(id: number): Promise<MessageResponse> {
+    const { data } = await http.post<MessageResponse>(`/orders/${id}/invoice/whatsapp`)
+    return data
+  },
+
   async create(payload: CreateOrderPayload): Promise<Order> {
     const { data } = await http.post<OrderResponse>('/orders', payload)
     emitOperationalChange('orders')
