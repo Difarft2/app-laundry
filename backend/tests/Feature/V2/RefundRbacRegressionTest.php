@@ -166,7 +166,7 @@ final class RefundRbacRegressionTest extends V2TestCase
         $this->actingAs($karyawan, 'sanctum')->getJson('/api/v2/refunds')->assertOk();
 
         $created = $this->actingAs($karyawan, 'sanctum')->postJson('/api/v2/refunds', [
-            'id_pesanan' => $order->id_pesanan,
+            'kode_pesanan' => $order->kode_pesanan,
             'jenis_refund' => 'pembayaran',
             'nominal' => 5000,
             'metode' => 'tunai',
@@ -196,7 +196,7 @@ final class RefundRbacRegressionTest extends V2TestCase
 
         // Owner must not be able to submit a refund request.
         $this->actingAs($owner, 'sanctum')->postJson('/api/v2/refunds', [
-            'id_pesanan' => $order->id_pesanan,
+            'kode_pesanan' => $order->kode_pesanan,
             'jenis_refund' => 'pembayaran',
             'nominal' => 1000,
             'metode' => 'tunai',
@@ -204,7 +204,7 @@ final class RefundRbacRegressionTest extends V2TestCase
         ])->assertForbidden();
 
         // Approve + pay.
-        $approvedId = $this->requestRefund($order->id_pesanan, 5000);
+        $approvedId = $this->requestRefund($order, 5000);
         $this->actingAs($owner, 'sanctum')
             ->postJson("/api/v2/refunds/{$approvedId}/approve")
             ->assertOk();
@@ -218,18 +218,91 @@ final class RefundRbacRegressionTest extends V2TestCase
             ->assertJsonPath('data.status', 'dibayarkan');
 
         // Reject.
-        $rejectId = $this->requestRefund($order->id_pesanan, 1000);
+        $rejectId = $this->requestRefund($order, 1000);
         $this->actingAs($owner, 'sanctum')
             ->postJson("/api/v2/refunds/{$rejectId}/reject", ['reason' => 'Bukti tidak lengkap'])
             ->assertOk()
             ->assertJsonPath('data.status', 'ditolak');
 
         // Void.
-        $voidId = $this->requestRefund($order->id_pesanan, 1000);
+        $voidId = $this->requestRefund($order, 1000);
         $this->actingAs($owner, 'sanctum')
             ->postJson("/api/v2/refunds/{$voidId}/void", ['reason' => 'Refund dibatalkan Owner'])
             ->assertOk()
             ->assertJsonPath('data.status', 'void');
+    }
+
+    public function test_refund_cash_accounts_endpoint_is_owner_only_and_excludes_inactive(): void
+    {
+        $owner = $this->userWithRole('owner');
+        $inactive = CashAccount::create([
+            'kode_akun' => 'RBAC-RFD-OFF',
+            'nama_akun' => 'Kas Refund Nonaktif',
+            'tipe_akun' => 'tunai',
+            'is_default' => false,
+            'is_active' => false,
+        ]);
+
+        $response = $this->actingAs($owner, 'sanctum')
+            ->getJson('/api/v2/refunds/cash-accounts')
+            ->assertOk();
+
+        $ids = collect($response->json('data'))->pluck('id_cash_account')->all();
+        $this->assertContains($this->cashAccount->id_cash_account, $ids);
+        $this->assertNotContains($inactive->id_cash_account, $ids);
+
+        foreach (['karyawan', 'admin', 'kurir'] as $role) {
+            $this->actingAs($this->userWithRole($role), 'sanctum')
+                ->getJson('/api/v2/refunds/cash-accounts')
+                ->assertForbidden();
+        }
+    }
+
+    public function test_owner_cannot_request_even_when_request_permission_is_stale(): void
+    {
+        $owner = $this->userWithRole('owner');
+        [$order] = $this->orderWithPayment(10000);
+
+        // Simulasi database lama yang masih memberi grant request ke Owner.
+        $owner->givePermissionTo('bi.refunds.request');
+        $this->assertTrue($owner->fresh()->hasPermissionTo('bi.refunds.request'));
+
+        $this->actingAs($owner, 'sanctum')->postJson('/api/v2/refunds', [
+            'kode_pesanan' => $order->kode_pesanan,
+            'jenis_refund' => 'pembayaran',
+            'nominal' => 1000,
+            'metode' => 'tunai',
+            'alasan' => 'Owner tidak boleh request',
+        ])->assertForbidden();
+
+        $this->assertSame(0, Refund::where('id_pesanan', $order->id_pesanan)->count());
+    }
+
+    public function test_owner_list_exposes_order_payment_evidence_and_events(): void
+    {
+        $owner = $this->userWithRole('owner');
+        [$order] = $this->orderWithPayment(20000);
+        $refundId = $this->requestRefund($order, 5000);
+
+        $this->actingAs($owner, 'sanctum')
+            ->postJson("/api/v2/refunds/{$refundId}/approve")
+            ->assertOk();
+
+        $row = collect(
+            $this->actingAs($owner, 'sanctum')
+                ->getJson('/api/v2/refunds')
+                ->assertOk()
+                ->json('data')
+        )->firstWhere('id_refund', $refundId);
+
+        $this->assertNotNull($row);
+        $this->assertSame($order->kode_pesanan, $row['kode_pesanan']);
+        $this->assertSame('disetujui', $row['status']);
+        $this->assertArrayHasKey('id_pembayaran', $row);
+        $this->assertArrayHasKey('evidence_type', $row);
+        $this->assertArrayHasKey('verified_amount', $row);
+        $this->assertArrayHasKey('events', $row);
+        $this->assertNotEmpty($row['events']);
     }
 
     public function test_only_owner_can_read_and_manage_expenses(): void
@@ -262,12 +335,12 @@ final class RefundRbacRegressionTest extends V2TestCase
         return [$order, $payment];
     }
 
-    private function requestRefund(int $orderId, float $nominal): int
+    private function requestRefund($order, float $nominal): int
     {
         $karyawan = $this->userWithRole('karyawan');
 
         return (int) $this->actingAs($karyawan, 'sanctum')->postJson('/api/v2/refunds', [
-            'id_pesanan' => $orderId,
+            'kode_pesanan' => $order->kode_pesanan,
             'jenis_refund' => 'pembayaran',
             'nominal' => $nominal,
             'metode' => 'tunai',

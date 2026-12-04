@@ -9,11 +9,11 @@ use Illuminate\Support\Facades\Log;
 
 class WahaService
 {
-    protected $config;
+    protected array $config;
 
     public function __construct()
     {
-        $this->config = config('services.waha');
+        $this->config = config('services.waha', []);
     }
 
     protected function getAppSetting(): AppSetting
@@ -48,7 +48,7 @@ class WahaService
         return $response->successful();
     }
 
-    public function sendOrderInvoice(Pesanan $order): void
+    public function sendOrderInvoice(Pesanan $order): bool
     {
         $config = config('services.waha');
 
@@ -57,16 +57,28 @@ class WahaService
                 'kode_pesanan' => $order->kode_pesanan,
             ]);
 
-            return;
+            return false;
         }
 
-        $trackUrl = rtrim($config['landing_url'], '/').'/track/'.rawurlencode($order->kode_pesanan);
+        return $this->sendText($this->chatId($order->no_hp), $this->orderInvoiceMessage($order));
+    }
 
+    /**
+     * Teks nota WhatsApp. Dipakai oleh pengiriman otomatis Waha dan tombol
+     * "Kirim WhatsApp" pada preview invoice agar isinya selalu sama.
+     */
+    public function orderInvoiceMessage(Pesanan $order): string
+    {
+        $order->loadMissing(['detailPesanan', 'pembayaran']);
+
+        $trackUrl = $this->trackingUrl($order);
         $setting = $this->getAppSetting();
 
-        // Format tanggal
-        $tanggalMasuk = $order->tanggal_masuk->format('d/m/Y - H:i');
-        $estimasiSelesai = $order->estimasi_selesai->format('d/m/Y - H:i');
+        // Format tanggal. Estimasi selesai bersifat opsional (bisa belum ada),
+        // sedangkan tanggal masuk wajib; fallback aman dipakai agar pengiriman
+        // WA tidak gagal bila data lama/tidak lengkap.
+        $tanggalMasuk = $order->tanggal_masuk?->format('d/m/Y - H:i') ?? '-';
+        $estimasiSelesai = $order->estimasi_selesai?->format('d/m/Y - H:i') ?? 'Belum ditentukan';
 
         // Bangun item detail
         $items = $order->detailPesanan
@@ -84,7 +96,7 @@ class WahaService
         $isLunas = $totalHarga > 0 && $totalTerbayar >= $totalHarga;
         $statusPembayaran = $isLunas ? '*LUNAS*' : ($totalTerbayar > 0 ? '*BELUM LUNAS (DP)*' : '*BELUM LUNAS*');
 
-        $text = "*NOTA ELEKTRONIK*\n\n"
+        return "*NOTA ELEKTRONIK*\n\n"
             .$setting->nama_app."\n"
             
             ."=======================\n"
@@ -106,8 +118,11 @@ class WahaService
             ."- {$setting->nama_app} tidak bertanggung jawab apabila terjadi Force Majeur (banjir, kebakaran, gempa bumi, huru-hara)\n\n"
             ."{$trackUrl}\n\n"
             ."Terima Kasih";
+    }
 
-        $this->sendText($this->chatId($order->no_hp), $text);
+    public function trackingUrl(Pesanan $order): string
+    {
+        return app(OrderTrackingUrl::class)->for($order);
     }
 
     private function chatId(string $phone): string

@@ -122,6 +122,10 @@ const metaOf = (value: unknown): BiPaged<unknown>['meta'] => {
 }
 
 export const pagedOf = <T>(value: unknown): BiPaged<T> => {
+  // `unwrap` melepas lapisan `{success,message,data}`; beberapa endpoint (mis.
+  // `/refunds`) mengirim `data` sebagai array polos tanpa `meta`. Tangani
+  // array di sini agar daftar tidak kosong.
+  if (Array.isArray(value)) return { items: value as T[], meta: {} }
   if (!isRow(value)) return { items: [], meta: {} }
 
   return {
@@ -616,6 +620,10 @@ export const biV2Api = {
     pagedOf<BiRow>(await get<unknown>('/refunds', params)),
 
   createRefund: (payload: BiRow) => post<BiRow>('/refunds', payload),
+  refundRemaining: async (params: BiFilters = {}): Promise<BiRow> =>
+    get<BiRow>('/refunds/remaining', params),
+  refundCashAccounts: async (): Promise<BiRow[]> =>
+    pagedOf<BiRow>(await get<unknown>('/refunds/cash-accounts')).items,
   approveRefund: (refund: string | number, payload: BiRow = {}) =>
     post<BiRow>(`/refunds/${encoded(refund)}/approve`, payload),
   rejectRefund: (refund: string | number, payload: BiRow) =>
@@ -666,8 +674,8 @@ export const biV2Api = {
 
   // Finance — Cash Accounts
   cashAccounts: async (params: BiFilters = {}): Promise<BiPaged<BiRow>> =>
-    pagedOf<BiRow>(await get<unknown>('/cash-accounts', params)),
-  cashAccountsStore: (payload: BiRow) => post<BiRow>('/cash-accounts', payload),
+    pagedOf<BiRow>(await get<unknown>('/finance/cash-accounts', params)),
+  cashAccountsStore: (payload: BiRow) => post<BiRow>('/finance/cash-accounts', payload),
 
   // Finance — Transfers
   transfers: async (params: BiFilters = {}): Promise<BiPaged<BiRow>> =>

@@ -79,6 +79,24 @@ export interface Order {
   total_harga: number
   total_terbayar: number
   sisa_pembayaran: number
+  total_pembayaran_applied?: number
+  total_refund_aktif?: number
+  sisa_nominal_refund?: number
+  refund_aktif?: Array<{
+    id_refund: number
+    kode_refund: string
+    id_pesanan: number
+    id_pembayaran: number | null
+    jenis_refund: 'pembayaran' | 'expired_funds'
+    nominal: number
+    metode: string
+    status: 'diajukan' | 'disetujui' | 'ditolak' | 'dibayarkan' | 'void'
+    alasan: string
+    requested_by: number | null
+    approved_at: string | null
+    paid_at: string | null
+    created_at: string | null
+  }>
   catatan: string | null
   pembayaran?: Payment[]
   detail_pesanan?: OrderDetail[]

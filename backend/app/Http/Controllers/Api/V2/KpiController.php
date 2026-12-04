@@ -94,7 +94,6 @@ class KpiController extends V2Controller
     }
 
     /**
-     * @param  array<string, mixed>  $filters
      * @param  array<string, array<string, mixed>>  $metrics
      * @return array<string, array<string, mixed>>
      */

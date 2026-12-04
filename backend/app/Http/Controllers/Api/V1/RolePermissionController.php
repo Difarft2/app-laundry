@@ -44,7 +44,7 @@ class RolePermissionController extends Controller
         ]);
     }
 
-    public function update(UpdateRolePermissionRequest $request, $roleName)
+    public function update(UpdateRolePermissionRequest $request, string $roleName)
     {
         abort_unless($request->user()->hasRole('admin'), 403);
 
@@ -79,6 +79,9 @@ class RolePermissionController extends Controller
         ]);
     }
 
+    /**
+     * @param  int  $userId
+     */
     public function updateUser(UserPermissionOverrideRequest $request, $userId)
     {
         abort_unless($request->user()->hasRole('admin'), 403);
@@ -146,6 +149,9 @@ class RolePermissionController extends Controller
         ]);
     }
 
+    /**
+     * @param  int  $userId
+     */
     public function showUserOverrides(Request $request, $userId)
     {
         abort_unless($request->user()->hasRole('admin'), 403);

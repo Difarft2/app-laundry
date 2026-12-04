@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Pesanan;
 use BaconQrCode\Common\ErrorCorrectionLevel;
 use BaconQrCode\Encoder\Encoder;
 
@@ -13,6 +14,15 @@ use BaconQrCode\Encoder\Encoder;
  */
 class OrderQrCode
 {
+    /**
+     * QR nota selalu memuat Nomor Nota (kode pesanan), bukan ID internal.
+     * Dipakai juga oleh scanner refund agar kontraknya tidak berbeda.
+     */
+    public static function payloadFor(Pesanan $order): string
+    {
+        return (string) $order->kode_pesanan;
+    }
+
     public function png(string $content, int $size = 190, int $margin = 2): string
     {
         $matrix = Encoder::encode(

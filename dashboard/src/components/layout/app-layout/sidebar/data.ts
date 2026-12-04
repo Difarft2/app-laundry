@@ -58,15 +58,6 @@ export const operationalItems: NavItem[] = [
     section: 'Manajemen Operasional',
   },
   {
-    icon: UserCircleIcon,
-    name: 'Pelanggan',
-    path: '/customers',
-    permission: 'bi.customers.view',
-    section: 'Manajemen Operasional',
-    // NOTE: Pelanggan menu/script does not manage, only shows matching batch.
-    // No admin action widget upon deliberate spec restrictions.
-  },
-  {
     icon: TaskIcon,
     name: 'Proses Laundry',
     path: '/laundry-process',
@@ -151,13 +142,6 @@ export const adminItems: NavItem[] = [
     path: '/admin/role-permission',
     permission: 'roles.manage',
     adminOnly: true,
-    section: 'Administrasi',
-  },
-  {
-    icon: ArchiveIcon,
-    name: 'Persetujuan',
-    path: '/admin/persetujuan',
-    permission: 'bi.finance.expense_approval.view',
     section: 'Administrasi',
   },
   {

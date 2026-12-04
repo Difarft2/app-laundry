@@ -2,7 +2,8 @@
 import { computed, ref } from 'vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { ArrowRightIcon, CallIcon, InboxIcon, PrinterIcon, SearchIcon } from '@/icons/layout'
+import OrderInvoiceDialog from '@/components/main/orders/OrderInvoiceDialog.vue'
+import { ArrowRightIcon, CallIcon, DocIcon, InboxIcon, PrinterIcon, SearchIcon } from '@/icons/layout'
 import { normalizeApiError } from '@/services/http'
 import { formatCurrency } from '@/utils/format'
 import { printOrderReceipt } from '@/utils/order-receipt'
@@ -25,6 +26,17 @@ const search = ref('')
 const statusFilter = ref<'all' | LaundryStatus>('all')
 const printingId = ref<string | null>(null)
 const actionError = ref<string | null>(null)
+const invoiceOpen = ref(false)
+const invoiceTarget = ref<OrderItem | null>(null)
+
+const canPrintInvoice = (order: OrderItem): boolean =>
+  Boolean(order.invoice) && order.laundryStatus !== 'dibatalkan'
+
+const openInvoice = (order: OrderItem): void => {
+  actionError.value = null
+  invoiceTarget.value = order
+  invoiceOpen.value = true
+}
 
 const customerWaLink = (order: OrderItem): string | null =>
   whatsappLink(
@@ -196,6 +208,15 @@ const filteredOrders = computed(() => {
                   <PrinterIcon class="size-3.5" />
                   {{ printingId === order.id ? 'Menyiapkan...' : 'Cetak struk' }}
                 </Button>
+                <Button
+                  v-if="canPrintInvoice(order)"
+                  size="xs"
+                  variant="outline"
+                  @click="openInvoice(order)"
+                >
+                  <DocIcon class="size-3.5" />
+                  Cetak Invoice
+                </Button>
                 <RouterLink
                   :to="`/orders/${order.id}`"
                   class="inline-flex size-8 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/5 dark:hover:text-white"
@@ -239,5 +260,14 @@ const filteredOrders = computed(() => {
       <p v-else-if="loading" class="text-xs text-gray-400 dark:text-gray-500">Memuat data…</p>
       <p v-else class="text-xs text-gray-400 dark:text-gray-500">Data langsung dari API</p>
     </div>
+
+    <OrderInvoiceDialog
+      v-model:open="invoiceOpen"
+      :order="
+        invoiceTarget
+          ? { id_pesanan: Number(invoiceTarget.id), kode_pesanan: invoiceTarget.invoice }
+          : null
+      "
+    />
   </div>
 </template>
