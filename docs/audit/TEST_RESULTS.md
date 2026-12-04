@@ -88,7 +88,7 @@ cd dashboard && npx vue-tsc --build
 
 Only warning: Vite chunk-size advisory (non-blocking, pre-existing).
 
-## 5. Permission Matrix Verification
+## 6. Permission Matrix Verification
 
 `RolePermissionMatrixTest` validates:
 
@@ -96,7 +96,7 @@ Only warning: Vite chunk-size advisory (non-blocking, pre-existing).
 - **4 roles** (owner, admin, karyawan, kurir) × correct 401 (guest) and 403 (unauthorized)
 - Role grant matrix matches documented `PERMISSION_ROLES` constant
 
-## 6. Refund Workflow (final contract)
+## 7. Refund Workflow (final contract)
 
 | Step | Actor | Permission | Verified |
 |------|-------|------------|:--------:|
@@ -110,7 +110,7 @@ Only warning: Vite chunk-size advisory (non-blocking, pre-existing).
 | Admin blocked (all endpoints) | Admin | — | ✅ (403) |
 | Kurir blocked (all endpoints) | Kurir | — | ✅ (403) |
 
-## 7. Expense Workflow (Owner-only)
+## 8. Expense Workflow (Owner-only)
 
 | Step | Actor | Permission | Verified |
 |------|-------|------------|:--------:|
@@ -120,7 +120,7 @@ Only warning: Vite chunk-size advisory (non-blocking, pre-existing).
 | View expense payments | Owner | `bi.expenses.view` | ✅ |
 | Admin/Karyawan/Kurir blocked | — | — | ✅ (403) |
 
-## 8. Migration Verification
+## 9. Migration Verification
 
 - `2026_12_03_154010_ensure_bi_refunds_pay_permission_and_fix_void.php`
   creates the six refund permissions idempotently and reconciles role grants.
@@ -132,7 +132,7 @@ Only warning: Vite chunk-size advisory (non-blocking, pre-existing).
   database. Migrations run only inside the isolated test database during
   `RefreshDatabase`.
 
-## 9. Branch Sync Verification
+## 10. Branch Sync Verification
 
 - `origin/develop` was merged into `feature/full-management-system-cleanup`
   (no rebase, no force push). Commits brought in: `0f38fa5` and merge

@@ -90,7 +90,17 @@
 |-------|--------|:---------:|
 | `npm run build` | PASS | 0 |
 | `npx vue-tsc --build` | PASS (0 errors) | 0 |
-| Full PHPUnit suite | PASS (211 tests, 5,831 assertions) | 0 |
+| Full PHPUnit suite | PASS (211 tests, 5,831 assertions reported) | 0 |
+
+**Note**: The PHPUnit suite total of 211 tests / 5,831 assertions is a historical
+reported count that includes the five HTTP regression tests in `RbacHttpTest.php`;
+those five tests cannot be executed in the current environment because the
+`laundry_phase1_test` database schema is unavailable. Running them requires
+`php artisan migrate:fresh --env=testing`, which is blocked by the Owner directive
+against production-like database operations. The current verified RBAC core suite
+result is 27 tests / 1,626 assertions passing across four test suites
+(`RefundRbacRegressionTest`, `RolePermissionTest`, `PermissionAndCompatibilityTest`,
+`RolePermissionMatrixTest`), as detailed in `TEST_RESULTS.md` Section 1.
 
 **Note**: Five HTTP regression tests in `RbacHttpTest.php` are blocked (missing
 `laundry_phase1_test` DB schema). See `TEST_RESULTS.md` Section 4 for details.
