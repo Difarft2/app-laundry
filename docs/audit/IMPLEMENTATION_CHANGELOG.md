@@ -95,8 +95,6 @@
 **Note**: Five HTTP regression tests in `RbacHttpTest.php` are blocked (missing
 `laundry_phase1_test` DB schema). See `TEST_RESULTS.md` Section 4 for details.
 
-`RefundRbacRegressionTest` | PASS (8 tests, 108 assertions) | 0 |
-
 ## Phase 7 — Develop Sync & Semantic Validation
 
 - `origin/develop` merged into `feature/full-management-system-cleanup`

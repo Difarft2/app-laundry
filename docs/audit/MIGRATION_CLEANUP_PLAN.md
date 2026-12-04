@@ -85,12 +85,15 @@ violate the Owner-approved contract.
 
 ## 7. Verification
 
-- Core RBAC suites verified passing: `RefundRbacRegressionTest` (8/8, 108 assertions),
-  `RolePermissionTest` (10/10, 160 assertions), `PermissionAndCompatibilityTest`
-  (6/6, 562 assertions), `RolePermissionMatrixTest` (3/3, 796 assertions). Total: 27
-  tests, 1,626 assertions, ALL PASS.
-- The broader PHPUnit suite (211 tests) also passes, but five HTTP regression tests
-  in `RbacHttpTest.php` cannot be executed in the current environment (missing
-  `laundry_phase1_test` database schema). See `TEST_RESULTS.md` Section 4 for details.
+- Core RBAC suites verified passing in current environment: `RefundRbacRegressionTest`
+  (8/8, 108 assertions), `RolePermissionTest` (10/10, 160 assertions),
+  `PermissionAndCompatibilityTest` (6/6, 562 assertions),
+  `RolePermissionMatrixTest` (3/3, 796 assertions). Total: 27 tests, 1,626 assertions,
+  ALL PASS.
+- The PHPUnit suite reported total (211 tests, 5,831 assertions) is a historical
+  run count that includes the five HTTP regression tests in `RbacHttpTest.php`;
+  those five tests cannot be executed in the current environment because the
+  `laundry_phase1_test` database schema is unavailable. See `TEST_RESULTS.md`
+  Section 4 for the blocked test details.
 - No migration was run on an operational database. Merge readiness is not declared
   here.
