@@ -291,6 +291,7 @@ class LogisticsExpenseTest extends V2TestCase
             'biaya_aktual' => 8000,
         ]), $owner);
         $task = $this->completeTask($task, $this->karyawan);
+        $expense = Pengeluaran::query()->where('source_id', $task->id_antar_jemput)->firstOrFail();
         $taskHistoryBefore = $task->riwayatAntarJemput()->count();
         $taskAuditsBefore = $this->taskAudits((int) $task->id_antar_jemput)->count();
 
