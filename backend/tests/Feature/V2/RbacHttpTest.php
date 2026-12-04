@@ -59,41 +59,64 @@ class RbacHttpTest extends V2TestCase
     /**
      * V1 Delivery Task Status: PATCH /{deliveryTask}/status
      * Owner/Admin: 403 (enforced in DeliveryTaskController@ensureCanAccess),
-     * Karyawan+Kurir: allowed (task must belong to actor or be unassigned).
-     * Verified: controller ensures task ownership and role permissions via ensureCanAccess().
+     * Karyawan: allowed only for task assigned to them,
+     * Kurir: allowed only for task assigned to them.
+     * Each actor gets an independent task assigned to them.
      */
     public function test_v1_delivery_status_rbac(): void
     {
         $logistics = app(\App\Services\V2\Logistics\LogisticsService::class);
-        $task = $logistics->createTask($this->taskPayload('landing', [
-            'landing_reference' => 'LR-2026-001',
+
+        // Create task assigned to Karyawan
+        $taskKaw = $logistics->createTask($this->taskPayload('landing', [
+            'landing_reference' => 'LR-2026-010',
             'jenis_antar_jemput' => 'penjemputan',
+            'id_kurir' => $this->karyawan->id,
         ]), $this->owner);
 
-        // Owner must not update status
+        // Create task assigned to Kurir
+        $taskKur = $logistics->createTask($this->taskPayload('landing', [
+            'landing_reference' => 'LR-2026-011',
+            'jenis_antar_jemput' => 'pengantaran',
+            'id_kurir' => $this->kurir->id,
+        ]), $this->owner);
+
+        // Owner must not update either task
         $this->actingAs($this->owner, 'sanctum')
-            ->patchJson('/api/v1/delivery-tasks/'.$task->id_antar_jemput.'/status', [
+            ->patchJson('/api/v1/delivery-tasks/'.$taskKaw->id_antar_jemput.'/status', [
                 'status_antar_jemput' => 'ditugaskan',
             ])
             ->assertForbidden();
 
-        // Admin must not update status
+        $this->actingAs($this->owner, 'sanctum')
+            ->patchJson('/api/v1/delivery-tasks/'.$taskKur->id_antar_jemput.'/status', [
+                'status_antar_jemput' => 'ditugaskan',
+            ])
+            ->assertForbidden();
+
+        // Admin must not update either task
         $this->actingAs($this->admin, 'sanctum')
-            ->patchJson('/api/v1/delivery-tasks/'.$task->id_antar_jemput.'/status', [
+            ->patchJson('/api/v1/delivery-tasks/'.$taskKaw->id_antar_jemput.'/status', [
                 'status_antar_jemput' => 'ditugaskan',
             ])
             ->assertForbidden();
 
-        // Karyawan must be allowed (task owned by owner, but controller allows karyawan access)
+        $this->actingAs($this->admin, 'sanctum')
+            ->patchJson('/api/v1/delivery-tasks/'.$taskKur->id_antar_jemput.'/status', [
+                'status_antar_jemput' => 'ditugaskan',
+            ])
+            ->assertForbidden();
+
+        // Karyawan must be allowed to update THEIR task
         $this->actingAs($this->karyawan, 'sanctum')
-            ->patchJson('/api/v1/delivery-tasks/'.$task->id_antar_jemput.'/status', [
+            ->patchJson('/api/v1/delivery-tasks/'.$taskKaw->id_antar_jemput.'/status', [
                 'status_antar_jemput' => 'ditugaskan',
             ])
             ->assertOk();
 
-        // Kurir must be allowed (per controller contract — task ownership check applies)
+        // Kurir must be allowed to update THEIR task
         $this->actingAs($this->kurir, 'sanctum')
-            ->patchJson('/api/v1/delivery-tasks/'.$task->id_antar_jemput.'/status', [
+            ->patchJson('/api/v1/delivery-tasks/'.$taskKur->id_antar_jemput.'/status', [
                 'status_antar_jemput' => 'ditugaskan',
             ])
             ->assertOk();
@@ -124,7 +147,7 @@ class RbacHttpTest extends V2TestCase
             ])
             ->assertForbidden();
 
-        // Karyawan must be allowed (has bi.orders.update-status)
+        // Karyawan must be allowed
         $this->actingAs($this->karyawan, 'sanctum')
             ->postJson('/api/v2/orders/'.$order->id_pesanan.'/status', [
                 'status_pesanan' => 'selesai',
@@ -140,42 +163,44 @@ class RbacHttpTest extends V2TestCase
     }
 
     /**
-     * V2 Logistics Task Status: PATCH /api/v2/tasks/{task}/status
+     * V2 Logistics Task Status: POST /api/v2/tasks/{task}/status
      * Owner/Admin: 403 (checked via bi.delivery-update-status middleware),
      * Karyawan+Kurir: allowed (have bi.delivery.update-status permission).
+     * Note: Route uses POST method, not PATCH.
      */
     public function test_v2_logistics_task_status_rbac(): void
     {
         $logistics = app(\App\Services\V2\Logistics\LogisticsService::class);
         $task = $logistics->createTask($this->taskPayload('landing', [
-            'landing_reference' => 'LR-2026-002',
+            'landing_reference' => 'LR-2026-012',
             'jenis_antar_jemput' => 'penjemputan',
+            'id_kurir' => $this->kurir->id,
         ]), $this->owner);
 
         // Owner must not update status
         $this->actingAs($this->owner, 'sanctum')
-            ->patchJson('/api/v2/tasks/'.$task->id_antar_jemput.'/status', [
+            ->postJson('/api/v2/tasks/'.$task->id_antar_jemput.'/status', [
                 'status_antar_jemput' => 'selesai',
             ])
             ->assertForbidden();
 
         // Admin must not update status
         $this->actingAs($this->admin, 'sanctum')
-            ->patchJson('/api/v2/tasks/'.$task->id_antar_jemput.'/status', [
+            ->postJson('/api/v2/tasks/'.$task->id_antar_jemput.'/status', [
                 'status_antar_jemput' => 'selesai',
             ])
             ->assertForbidden();
 
         // Karyawan must be allowed
         $this->actingAs($this->karyawan, 'sanctum')
-            ->patchJson('/api/v2/tasks/'.$task->id_antar_jemput.'/status', [
+            ->postJson('/api/v2/tasks/'.$task->id_antar_jemput.'/status', [
                 'status_antar_jemput' => 'selesai',
             ])
             ->assertOk();
 
-        // Kurir must be allowed (has bi.delivery.update-status in seeder)
+        // Kurir must be allowed (task assigned to kurir, has bi.delivery.update-status)
         $this->actingAs($this->kurir, 'sanctum')
-            ->patchJson('/api/v2/tasks/'.$task->id_antar_jemput.'/status', [
+            ->postJson('/api/v2/tasks/'.$task->id_antar_jemput.'/status', [
                 'status_antar_jemput' => 'selesai',
             ])
             ->assertOk();
