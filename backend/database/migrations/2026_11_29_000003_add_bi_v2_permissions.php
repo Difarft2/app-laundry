@@ -83,11 +83,14 @@ return new class extends Migration
             'bi.logistics.manage',
             'bi.orders.view',
             'bi.orders.manage',
+            'bi.orders.update-status',
+            'bi.delivery.update-status',
         ],
         'kurir' => [
             'bi.dashboard.view',
             'bi.logistics.view',
             'bi.logistics.update',
+            'bi.delivery.update-status',
         ],
     ];
 

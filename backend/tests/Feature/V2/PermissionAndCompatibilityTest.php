@@ -83,7 +83,7 @@ final class PermissionAndCompatibilityTest extends V2TestCase
             ['GET', 'api/v2/orders', 'permission:bi.orders.view'],
             ['GET', 'api/v2/orders/{order}', 'permission:bi.orders.view'],
             ['POST', 'api/v2/orders', 'permission:bi.orders.manage'],
-            ['POST', 'api/v2/orders/{order}/status', 'permission:bi.orders.manage'],
+            ['POST', 'api/v2/orders/{order}/status', 'permission:bi.orders.update-status'],
             ['POST', 'api/v2/orders/{order}/complete', 'permission:bi.orders.manage|bi.logistics.update'],
             ['POST', 'api/v2/orders/{order}/void', 'permission:bi.void.manage'],
 
@@ -92,7 +92,7 @@ final class PermissionAndCompatibilityTest extends V2TestCase
             ['GET', 'api/v2/tasks/{task}', 'permission:bi.logistics.view'],
             ['POST', 'api/v2/tasks/{task}/verify', 'permission:bi.logistics.update'],
             ['POST', 'api/v2/tasks/{task}/assign', 'permission:bi.logistics.manage'],
-            ['POST', 'api/v2/tasks/{task}/status', 'permission:bi.logistics.update'],
+            ['POST', 'api/v2/tasks/{task}/status', 'permission:bi.delivery.update-status'],
             ['POST', 'api/v2/tasks/{task}/link-order', 'permission:bi.logistics.manage'],
             ['POST', 'api/v2/tasks/{task}/void', 'permission:bi.logistics.manage'],
 

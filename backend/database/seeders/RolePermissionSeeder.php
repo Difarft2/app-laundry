@@ -33,6 +33,11 @@ class RolePermissionSeeder extends Seeder
             'orders.update',
             'orders.update-status',
             'orders.delete',
+            // Laundry status mutation is Karyawan-only; Owner/Admin are read-only.
+            // This permission is used by the V1 laundry process UI; the V2 equivalent
+            // is bi.orders.update-status which is granted only to Karyawan.
+            // V1-specific permission orders.update-status-laundry is granted to Karyawan
+            // and tracked separately from the V2 bi.* permission structure.
             'payments.view',
             'payments.create',
             'laundry.view',
@@ -144,6 +149,9 @@ class RolePermissionSeeder extends Seeder
             'orders.view',
             'orders.update-status',
             'orders.delete',
+            // Laundry status mutation is Karyawan-only; Owner/Admin are read-only.
+            // This permission is used by the V1 laundry process UI; the V2 equivalent
+            // is bi.orders.update-status which is granted only to Karyawan.
             'payments.view',
             'delivery.view',
             'delivery.assign',

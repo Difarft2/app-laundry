@@ -19,8 +19,11 @@ Route::prefix('v2')->middleware('auth:sanctum')->group(function (): void {
     Route::post('/tasks/{task}/assign', [LogisticsController::class, 'assign'])
         ->middleware('permission:bi.logistics.manage');
 
+    // Status mutation: only Karyawan and Kurir may update task status.
+    // This is separated from bi.logistics.update so that assignment/verification/
+    // void remain accessible to outlet staff per the approved matrix.
     Route::post('/tasks/{task}/status', [LogisticsController::class, 'updateStatus'])
-        ->middleware('permission:bi.logistics.update');
+        ->middleware('permission:bi.delivery.update-status');
 
     Route::post('/tasks/{task}/link-order', [LogisticsController::class, 'linkOrder'])
         ->middleware('permission:bi.logistics.manage');

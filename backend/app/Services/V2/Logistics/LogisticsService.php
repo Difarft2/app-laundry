@@ -275,7 +275,7 @@ final class LogisticsService
      */
     public function updateStatus(AntarJemput $task, string $status, array $data, User $actor): AntarJemput
     {
-        $this->access->allow($actor, 'bi.logistics.update');
+        $this->access->allow($actor, 'bi.delivery.update-status');
 
         abort_unless(in_array($status, self::STATUSES, true), 422, 'Status tugas tidak valid.');
         abort_if($task->void_at !== null, 422, 'Tugas sudah di-void.');

@@ -64,15 +64,22 @@ class DeliveryTaskController extends Controller
     }
 
     /**
-     * Kurir boleh melihat tugas yang belum diambil, tetapi tidak boleh
-     * mengubah statusnya sebelum menerima tugas tersebut.
+     * Kurir dan Karyawan boleh mengubah status tugas;
+     * Owner dan Admin dilarang total.
      */
     private function ensureCanAccess(
         Request $request,
         AntarJemput $task,
         bool $allowUnassigned = false
     ): void {
-        if (!$request->user()->hasRole('kurir')) {
+        $user = $request->user();
+
+        // Owner dan Admin tidak boleh mengubah status delivery.
+        if ($user->hasRole('owner') || $user->hasRole('admin')) {
+            abort(403, 'Anda tidak berwenang mengubah status delivery.');
+        }
+
+        if (!$user->hasRole('kurir') && !$user->hasRole('karyawan')) {
             return;
         }
 
@@ -85,7 +92,7 @@ class DeliveryTaskController extends Controller
         }
 
         abort_if(
-            (int) $task->id_kurir !== (int) $request->user()->id,
+            (int) $task->id_kurir !== (int) $user->id,
             403,
             'Anda hanya dapat mengakses tugas milik Anda.'
         );

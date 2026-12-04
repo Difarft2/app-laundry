@@ -37,6 +37,7 @@ class FinanceP2DomainTest extends V2TestCase
         $this->setClock('2026-12-02 10:00:00');
         $master = $this->seedMasterData();
         $owner = $this->userWithRole('owner');
+        $karyawan = $this->userWithRole('karyawan');
         $order = $this->orderWithLines([['harga' => 100000, 'jumlah' => 1]], ['diskon' => 10000]);
         $order->update(['status_pesanan' => 'selesai', 'completed_at' => now(), 'tanggal_selesai' => now()]);
 
@@ -301,6 +302,7 @@ class FinanceP2DomainTest extends V2TestCase
         $this->setClock('2026-12-02 10:00:00');
         $master = $this->seedMasterData();
         $owner = $this->userWithRole('owner');
+        $karyawan = $this->userWithRole('karyawan');
 
         $response = $this->actingAs($owner, 'sanctum')->postJson('/api/v2/orders', [
             'nama_pelanggan' => 'P2 Customer',
@@ -313,9 +315,9 @@ class FinanceP2DomainTest extends V2TestCase
         ])->assertCreated();
 
         $orderId = $response->json('data.id_pesanan');
-        $this->actingAs($owner, 'sanctum')->postJson("/api/v2/orders/{$orderId}/status", ['status_pesanan' => 'diproses'])->assertOk();
-        $this->actingAs($owner, 'sanctum')->postJson("/api/v2/orders/{$orderId}/status", ['status_pesanan' => 'finishing'])->assertOk();
-        $this->actingAs($owner, 'sanctum')->postJson("/api/v2/orders/{$orderId}/complete", [
+        $this->actingAs($karyawan, 'sanctum')->postJson("/api/v2/orders/{$orderId}/status", ['status_pesanan' => 'diproses'])->assertOk();
+        $this->actingAs($karyawan, 'sanctum')->postJson("/api/v2/orders/{$orderId}/status", ['status_pesanan' => 'finishing'])->assertOk();
+        $this->actingAs($karyawan, 'sanctum')->postJson("/api/v2/orders/{$orderId}/complete", [
             'bukti_serah_terima' => 'FOTO-001',
             'nama_penerima' => 'P2 Customer',
             'fulfillment_type' => 'pickup_outlet',

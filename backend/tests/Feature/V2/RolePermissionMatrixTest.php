@@ -66,9 +66,11 @@ final class RolePermissionMatrixTest extends V2TestCase
         // Logistics/Kurir tetap dapat diakses Owner/Admin/Karyawan sesuai kebutuhan.
         'bi.logistics.view' => ['owner', 'admin', 'karyawan', 'kurir'],
         'bi.logistics.update' => ['owner', 'admin', 'karyawan', 'kurir'],
+        'bi.delivery.update-status' => ['karyawan', 'kurir'],
         'bi.logistics.manage' => ['owner', 'admin', 'karyawan'],
         'bi.orders.view' => ['owner', 'admin', 'karyawan'],
         'bi.orders.manage' => ['owner', 'admin', 'karyawan'],
+        'bi.orders.update-status' => ['karyawan'],
         // Requirement 4: Audit Log menu/diakses dihilangkan untuk semua role;
         // audit trail backend & database tetap dippertahankan.
         'bi.audit.view' => ['owner'],
@@ -137,9 +139,9 @@ final class RolePermissionMatrixTest extends V2TestCase
             'GET api/v2/orders' => 'bi.orders.view',
             'POST api/v2/orders' => 'bi.orders.manage',
             'GET api/v2/orders/{order}' => 'bi.orders.view',
-            'POST api/v2/orders/{order}/complete' => 'bi.orders.manage|bi.logistics.update',
-            'POST api/v2/orders/{order}/status' => 'bi.orders.manage',
-            'POST api/v2/orders/{order}/void' => 'bi.void.manage',
+            'POST api/v2/orders/{order}/complete' => 'bi.orders.manage',
+            'POST api/v2/orders/{order}/status' => 'bi.orders.update-status',
+            'POST api/v2/orders/{order}/void' => 'bi.orders.manage',
             'GET api/v2/payments' => 'bi.payments.view',
             'POST api/v2/payments' => 'bi.payments.create',
             'GET api/v2/payments/attempts/{order}' => 'bi.payments.view',
@@ -169,7 +171,7 @@ final class RolePermissionMatrixTest extends V2TestCase
             'GET api/v2/tasks/{task}' => 'bi.logistics.view',
             'POST api/v2/tasks/{task}/assign' => 'bi.logistics.manage',
             'POST api/v2/tasks/{task}/link-order' => 'bi.logistics.manage',
-            'POST api/v2/tasks/{task}/status' => 'bi.logistics.update',
+            'POST api/v2/tasks/{task}/status' => 'bi.delivery.update-status',
             'POST api/v2/tasks/{task}/verify' => 'bi.logistics.update',
             'POST api/v2/tasks/{task}/void' => 'bi.logistics.manage',
 
