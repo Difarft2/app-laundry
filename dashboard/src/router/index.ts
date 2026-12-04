@@ -241,12 +241,122 @@ const router = createRouter({
       },
     },
     {
-      path: '/keuangan/laporan',
-      name: 'KeuanganLaporan',
-      component: () => import('../views/BI/V2/Finance/Laporan.vue'),
+      path: '/keuangan/saldo-awal',
+      name: 'FinanceSaldoAwal',
+      component: () => import('../views/BI/V2/Finance/SaldoAwal.vue'),
       meta: {
-        title: 'Laporan Keuangan',
+        title: 'Saldo Awal',
+        permission: 'bi.finance.cash_accounts.manage',
+        section: 'Keuangan',
+      },
+    },
+    {
+      path: '/keuangan/arus-kas',
+      name: 'FinanceArusKas',
+      component: () => import('../views/BI/V2/Finance/ArusKas.vue'),
+      meta: {
+        title: 'Arus Kas',
         permission: 'bi.finance.reports.view',
+        section: 'Keuangan',
+      },
+    },
+    {
+      path: '/keuangan/pemasukan',
+      name: 'FinancePemasikan',
+      component: () => import('../views/BI/V2/Finance/Pendapatan.vue'),
+      meta: {
+        title: 'Pemasikan',
+        permission: 'bi.finance.reports.view',
+        section: 'Keuangan',
+      },
+    },
+    {
+      path: '/keuangan/pengeluaran',
+      name: 'FinancePengeluaran',
+      component: () => import('../views/BI/V2/Finance/Pengeluaran.vue'),
+      meta: {
+        title: 'Pengeluaran',
+        permission: 'bi.finance.reports.view',
+        section: 'Keuangan',
+      },
+    },
+    {
+      path: '/keuangan/pembayaran-pengeluaran',
+      name: 'FinancePembayaranPengeluaran',
+      component: () => import('../views/BI/V2/Finance/ExpensePayments.vue'),
+      meta: {
+        title: 'Pembayaran Pengeluaran',
+        permission: 'bi.expenses.view',
+        section: 'Keuangan',
+      },
+    },
+    {
+      path: '/keuangan/transfer-antara-akun',
+      name: 'FinanceTransferAntarAkun',
+      component: () => import('../views/BI/V2/Finance/TransferAntarAkun.vue'),
+      meta: {
+        title: 'Transfer Antar-Akun',
+        permission: 'bi.logistics.view',
+        section: 'Operasional',
+      },
+    },
+    {
+      path: '/keuangan/kash-accounts',
+      name: 'FinanceKashAccounts',
+      component: () => import('../views/BI/V2/Finance/CashAccounts.vue'),
+      meta: {
+        title: 'Akun Kas',
+        permission: 'bi.finance.cash_accounts.manage',
+        section: 'Keuangan',
+      },
+    },
+    {
+      path: '/keuangan/pengeluaran-kas',
+      name: 'FinancePengeluaranKas',
+      component: () => import('../views/BI/V2/Finance/CashOutflows.vue'),
+      meta: {
+        title: 'Pengeluaran Kas',
+        permission: 'bi.finance.reports.view',
+        section: 'Keuangan',
+      },
+    },
+    {
+      path: '/keuangan/penerimaan-kas',
+      name: 'FinancePenerimaanKas',
+      component: () => import('../views/BI/V2/Finance/CashReceipts.vue'),
+      meta: {
+        title: 'Penerimaan Kas',
+        permission: 'bi.finance.transactions.view',
+        section: 'Keuangan',
+      },
+    },
+    {
+      path: '/keuangan/budgets',
+      name: 'FinanceBudgets',
+      component: () => import('../views/BI/V2/Finance/Budgets.vue'),
+      meta: {
+        title: 'Budget',
+        permission: 'bi.finance.budget.manage',
+        section: 'Keuangan',
+      },
+    },
+    {
+      path: '/keuangan/targets',
+      name: 'FinanceTargets',
+      component: () => import('../views/BI/V2/Finance/Targets.vue'),
+      meta: {
+        title: 'Target',
+        permission: 'bi.finance.target.view',
+        section: 'Keuangan',
+      },
+    },
+    {
+      path: '/keuangan/rekonsiliasi',
+      name: 'FinanceRekonsiliasi',
+      component: () => import('../views/BI/V2/Finance/Reconciliations.vue'),
+      meta: {
+        title: 'Rekonsiliasi',
+        permission: 'bi.finance.reconciliation.view',
         section: 'Keuangan',
       },
     },
