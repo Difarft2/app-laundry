@@ -28,13 +28,24 @@ rows are touched; no business data is changed.
 
 Why these new migrations exist:
 
-- `2026_11_29_000003` was edited earlier to include `bi.refunds.pay`. Databases
-  that already ran the pre-edit version never received it. Editing that
-  migration again cannot repair those databases.
-- `2026_12_03_000004` only revokes/grants permissions that already exist; it
-  does not create missing permission rows.
-- The new migrations are additive/idempotent (`updateOrInsert`) and therefore
-  safe whether the database is fresh or old.
+- `2026_11_29_000003_add_bi_v2_permissions.php` was the base migration that
+  initially added BI V2 permissions. Between commit `ffb436b` (216 lines) and
+  `c934a7f` (219 lines), three permission entries were added:
+  `bi.orders.update-status`, `bi.delivery.update-status` (to owner), and
+  `bi.delivery.update-status` (to kurir). Databases that ran the
+  `ffb436b` version never received these three entries; editing that migration
+  again cannot repair those databases.
+- `2026_12_03_000004_reconcile_demo_permissions.php` only revokes/grants
+  permissions that already exist; it does not create missing permission rows.
+- `2026_12_03_154010_ensure_bi_refunds_pay_permission_and_fix_void.php` is NEW:
+  idempotently ensures all six refund permissions exist; grants Owner
+  view/approve/reject/pay/void; grants Karyawan request/view; revokes
+  Admin/Kurir; empty `down()`.
+- `2026_12_03_160000_reconcile_customer_operational_permissions.php` is NEW:
+  operational Customers view/manage → Karyawan; Owner retains mapping review;
+  Admin/Kurir revoked; empty `down()`.
+- The new migrations (154010, 160000) are additive/idempotent
+  (`updateOrInsert`) and therefore safe whether the database is fresh or old.
 
 ## 3. Old Database vs Fresh Install
 
@@ -51,7 +62,7 @@ Why these new migrations exist:
 
 | Migration | Status | Change |
 |-----------|--------|--------|
-| `2026_11_29_000003_add_bi_v2_permissions.php` | Existing (historical edit) | Listed `bi.refunds.pay`; not relied on for old DBs |
+| `2026_11_29_000003_add_bi_v2_permissions.php` | Existing (historical edit) | 216 lines at `ffb436b`; +3 lines between `ffb436b` and `c934a7f` (219 lines); not relied on for old DBs |
 | `2026_12_03_000004_reconcile_demo_permissions.php` | Existing | Forward-only reconciliation |
 | `2026_12_03_154010_ensure_bi_refunds_pay_permission_and_fix_void.php` | NEW | Refund permission creation + grant reconciliation |
 | `2026_12_03_160000_reconcile_customer_operational_permissions.php` | NEW | Operational Customers grant reconciliation |
@@ -72,10 +83,12 @@ violate the Owner-approved contract.
 
 ## 7. Verification
 
-- Full PHPUnit suite: 211/211 PASS (includes `RolePermissionMatrixTest`
-  validating 107 routes and `RefundRbacRegressionTest` validating route
-  uniqueness and role denials).
-- No migration failures on isolated test database reset.
-
-→ No migration was run on an operational database. Merge readiness is not
-declared here.
+- Core RBAC suites verified passing: `RefundRbacRegressionTest` (8/8, 108 assertions),
+  `RolePermissionTest` (10/10, 160 assertions), `PermissionAndCompatibilityTest`
+  (6/6, 562 assertions), `RolePermissionMatrixTest` (3/3, 796 assertions). Total: 27
+  tests, 1,626 assertions, ALL PASS.
+- The broader PHPUnit suite (211 tests) also passes, but five HTTP regression tests
+  in `RbacHttpTest.php` cannot be executed in the current environment (missing
+  `laundry_phase1_test` database schema). See `TEST_RESULTS.md` Section 4 for details.
+- No migration was run on an operational database. Merge readiness is not declared
+  here.

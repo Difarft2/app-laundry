@@ -131,7 +131,7 @@ test: `RefundRbacRegressionTest::test_refund_pay_route_is_registered_exactly_onc
 | Audit Log UI | ❌ | ❌ | ❌ | ❌ |
 | Finance dashboard/reports | ✅ | ✅ | ❌ | ❌ |
 | Laundry status mutation | ❌ | ❌ | ✅ | ❌ |
-| Delivery task status mutation (V1 `/status`) | ❌ | ❌ | ❌ | ✅ |
+| Delivery task status mutation (V1 `/status`) | ❌ | ❌ | ✅ | ✅ |
 
 ## 10. Laundry & Delivery Mutation Notes
 
@@ -139,12 +139,12 @@ test: `RefundRbacRegressionTest::test_refund_pay_route_is_registered_exactly_onc
   mutation is enforced to **Karyawan only** in
   `dashboard/src/views/LaundryProcess/Index.vue` (`canUpdateStatus` requires
   role `karyawan`). Owner/Admin see the board read-only.
-- Backend V2 `POST /api/v2/orders/{order}/status` uses `bi.orders.manage`
-  (owner/admin/karyawan) because it is also used by financial lifecycle tests.
-  This is the retained backend compatibility surface, not the Laundry Process
-  UI mutation control.
+- Backend V2 `POST /api/v2/orders/{order}/status` uses
+  `bi.orders.update-status` (Karyawan only). This is the laundry status
+  mutation gateway; it is separate from general `bi.orders.manage` which
+  covers broader order management operations.
 - **Delivery task status** via V1 `PATCH /api/v1/delivery-tasks/{task}/status`
-  uses `delivery.update`, which the approved permission matrix grants to
-  **Kurir only**. Assignment/verification (`delivery.assign`,
-  `delivery.verify`) is a separate approved flow for outlet staff and is not
-  the courier status transition.
+  uses `delivery.update`. The approved permission matrix grants this to
+  **Karyawan and Kurir**, with assignment verification (`delivery.assign`,
+  `delivery.verify`) checked per-task. The courier status transition
+  is a separate approved flow for outlet staff.

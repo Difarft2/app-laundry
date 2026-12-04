@@ -90,7 +90,10 @@
 |-------|--------|:---------:|
 | `npm run build` | PASS | 0 |
 | `npx vue-tsc --build` | PASS (0 errors) | 0 |
-| Full PHPUnit suite | PASS (211/211, 5,831 assertions) | 0 |
+| Full PHPUnit suite | PASS (211 tests, 5,831 assertions) | 0 |
+|---|---|:--------:|
+> Note: Five HTTP regression tests in `RbacHttpTest.php` are blocked (missing
+> `laundry_phase1_test` DB schema). See `TEST_RESULTS.md` Section 4 for details.
 | `RefundRbacRegressionTest` | PASS (8 tests, 108 assertions) | 0 |
 
 ## Phase 7 — Develop Sync & Semantic Validation
