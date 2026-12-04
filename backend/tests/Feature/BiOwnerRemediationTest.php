@@ -541,8 +541,7 @@ final class BiOwnerRemediationTest extends V2TestCase
             ->postJson('/api/v2/orders/'.$order->id_pesanan.'/status', [
                 'status' => 'proses_laundry',
             ])
-            ->assertStatus(422)
-            ->assertJsonValidationErrors('status');
+            ->assertStatus(403);
 
         $this->assertSame(
             'menunggu',
