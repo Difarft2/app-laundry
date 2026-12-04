@@ -165,42 +165,64 @@ class RbacHttpTest extends V2TestCase
     /**
      * V2 Logistics Task Status: POST /api/v2/tasks/{task}/status
      * Owner/Admin: 403 (checked via bi.delivery-update-status middleware),
-     * Karyawan+Kurir: allowed (have bi.delivery.update-status permission).
+     * Karyawan+Kurir: allowed (have bi.delivery-update-status permission).
+     * Each actor gets an independent task.
      * Note: Route uses POST method, not PATCH.
      */
     public function test_v2_logistics_task_status_rbac(): void
     {
         $logistics = app(\App\Services\V2\Logistics\LogisticsService::class);
-        $task = $logistics->createTask($this->taskPayload('landing', [
+
+        // Create task assigned to Karyawan
+        $taskKaw = $logistics->createTask($this->taskPayload('landing', [
             'landing_reference' => 'LR-2026-012',
+            'jenis_antar_jemput' => 'penjemputan',
+            'id_kurir' => $this->karyawan->id,
+        ]), $this->owner);
+
+        // Create task assigned to Kurir
+        $taskKur = $logistics->createTask($this->taskPayload('landing', [
+            'landing_reference' => 'LR-2026-013',
             'jenis_antar_jemput' => 'penjemputan',
             'id_kurir' => $this->kurir->id,
         ]), $this->owner);
 
-        // Owner must not update status
+        // Owner must not update either task
         $this->actingAs($this->owner, 'sanctum')
-            ->postJson('/api/v2/tasks/'.$task->id_antar_jemput.'/status', [
+            ->postJson('/api/v2/tasks/'.$taskKaw->id_antar_jemput.'/status', [
                 'status_antar_jemput' => 'selesai',
             ])
             ->assertForbidden();
 
-        // Admin must not update status
+        $this->actingAs($this->owner, 'sanctum')
+            ->postJson('/api/v2/tasks/'.$taskKur->id_antar_jemput.'/status', [
+                'status_antar_jemput' => 'selesai',
+            ])
+            ->assertForbidden();
+
+        // Admin must not update either task
         $this->actingAs($this->admin, 'sanctum')
-            ->postJson('/api/v2/tasks/'.$task->id_antar_jemput.'/status', [
+            ->postJson('/api/v2/tasks/'.$taskKaw->id_antar_jemput.'/status', [
                 'status_antar_jemput' => 'selesai',
             ])
             ->assertForbidden();
 
-        // Karyawan must be allowed
+        $this->actingAs($this->admin, 'sanctum')
+            ->postJson('/api/v2/tasks/'.$taskKur->id_antar_jemput.'/status', [
+                'status_antar_jemput' => 'selesai',
+            ])
+            ->assertForbidden();
+
+        // Karyawan must be allowed to update THEIR task
         $this->actingAs($this->karyawan, 'sanctum')
-            ->postJson('/api/v2/tasks/'.$task->id_antar_jemput.'/status', [
+            ->postJson('/api/v2/tasks/'.$taskKaw->id_antar_jemput.'/status', [
                 'status_antar_jemput' => 'selesai',
             ])
             ->assertOk();
 
-        // Kurir must be allowed (task assigned to kurir, has bi.delivery.update-status)
+        // Kurir must be allowed to update THEIR task
         $this->actingAs($this->kurir, 'sanctum')
-            ->postJson('/api/v2/tasks/'.$task->id_antar_jemput.'/status', [
+            ->postJson('/api/v2/tasks/'.$taskKur->id_antar_jemput.'/status', [
                 'status_antar_jemput' => 'selesai',
             ])
             ->assertOk();
