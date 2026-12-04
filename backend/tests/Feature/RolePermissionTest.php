@@ -151,7 +151,6 @@ class RolePermissionTest extends TestCase
             'users.update',
             'users.delete',
             'orders.view',
-            'orders.update-status',
             'payments.view',
             'delivery.view',
             'delivery.assign',

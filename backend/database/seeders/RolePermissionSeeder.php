@@ -147,7 +147,6 @@ class RolePermissionSeeder extends Seeder
             'service-times.view',
             'payment-methods.view',
             'orders.view',
-            'orders.update-status',
             'orders.delete',
             // Laundry status mutation is Karyawan-only; Owner/Admin are read-only.
             // This permission is used by the V1 laundry process UI; the V2 equivalent
@@ -183,6 +182,7 @@ class RolePermissionSeeder extends Seeder
             'laundry.view',
             'laundry.update',
             'delivery.view',
+            'delivery.update',
             'delivery.assign',
             'delivery.verify',
         ]);

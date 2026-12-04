@@ -16,10 +16,13 @@ use Throwable;
 
 class LogisticsExpenseTest extends V2TestCase
 {
+    protected $karyawan;
+
     protected function setUp(): void
     {
         parent::setUp();
         $this->seedMasterData();
+        $this->karyawan = $this->userWithRole('karyawan');
     }
 
     public function test_landing_pickup_is_linked_only_after_outlet_verification(): void
@@ -128,7 +131,7 @@ class LogisticsExpenseTest extends V2TestCase
         ]), $owner);
         $this->assertSame('ditugaskan', $task->status_antar_jemput);
 
-        $task = $this->completeTask($task, $owner);
+        $task = $this->completeTask($task, $this->karyawan);
 
         $this->assertSame('selesai', $task->status_antar_jemput);
         $this->assertSame('2026-11-29 03:00:00', $task->tanggal_selesai->toDateTimeString());
@@ -199,7 +202,7 @@ class LogisticsExpenseTest extends V2TestCase
             'id_kurir' => $kurir->id,
             'biaya_aktual' => 12500,
         ]), $owner);
-        $task = $this->completeTask($task, $owner);
+        $task = $this->completeTask($task, $this->karyawan);
 
         $expense = Pengeluaran::query()->where('source_id', $task->id_antar_jemput)->firstOrFail();
         $expenseAuditsBefore = BiAuditTrail::query()->where('entity_type', 'pengeluaran')->count();
@@ -234,7 +237,7 @@ class LogisticsExpenseTest extends V2TestCase
             ])->id_pesanan,
             'id_kurir' => $kurir->id,
         ]), $owner);
-        $task = $this->completeTask($task, $owner);
+        $task = $this->completeTask($task, $this->karyawan);
 
         $this->assertNull($task->biaya_aktual);
         $this->assertSame(0, Pengeluaran::query()->count());
@@ -287,9 +290,7 @@ class LogisticsExpenseTest extends V2TestCase
             'id_kurir' => $kurir->id,
             'biaya_aktual' => 8000,
         ]), $owner);
-        $task = $this->completeTask($task, $owner);
-
-        $expense = Pengeluaran::query()->where('source_id', $task->id_antar_jemput)->firstOrFail();
+        $task = $this->completeTask($task, $this->karyawan);
         $taskHistoryBefore = $task->riwayatAntarJemput()->count();
         $taskAuditsBefore = $this->taskAudits((int) $task->id_antar_jemput)->count();
 
@@ -379,7 +380,7 @@ class LogisticsExpenseTest extends V2TestCase
             'id_kurir' => $kurir->id,
             'biaya_aktual' => 30000,
         ]), $owner);
-        $task = $this->completeTask($task, $owner);
+        $task = $this->completeTask($task, $this->karyawan);
         $expense = Pengeluaran::query()->where('source_id', $task->id_antar_jemput)->firstOrFail();
 
         app(ExpenseService::class)->changeStatus($expense, 'berlaku', [
