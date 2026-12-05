@@ -74,7 +74,7 @@ onMounted(() => {
               </Badge>
             </td>
             <td class="p-4">
-              <RouterLink :to="'/bi/v2/finance/cash-accounts/' + account.id" class="link-underline text-sm text-primary">Detail</RouterLink>
+              <span class="text-sm text-gray-500">#{{ account.id }}</span>
             </td>
           </tr>
         </tbody>
@@ -89,7 +89,7 @@ onMounted(() => {
   <div v-if="loadError" class="alert alert-error mb-6">{{ loadError }}</div>
 
   <div class="mt-6">
-    <RouterLink to="/bi/v2/finance/dashboard" class="link-underline">Kembali ke dashboard</RouterLink>
+    <RouterLink to="/keuangan/dashboard" class="link-underline">Kembali ke dashboard</RouterLink>
   </div>
 </div>
 </template>

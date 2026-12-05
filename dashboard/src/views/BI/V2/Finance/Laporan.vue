@@ -154,7 +154,7 @@ const doExport = async (format: 'pdf' | 'xlsx') => {
       <template v-else-if="activeTab === 'summaries'">
         <BiPanel title="Ringkasan Berkala (A7)" subtitle="Snapshot immutable, versioned. Hanya 20 ringkasan terakhir.">
           <template #header-right>
-            <router-link v-if="canManageSummaries" to="/bi/v2/finance/summaries" class="text-xs text-blue-600 underline">Manajemen Ringkasan</router-link>
+
           </template>
           <BiDataTable :rows="a7Items" :loading="a7Loading" :columns="[
             { key: 'summary_type', label: 'Tipe', type: 'badge' },
