@@ -32,7 +32,7 @@ final class PermissionAndCompatibilityTest extends V2TestCase
             );
         }
 
-        $this->assertSame(107, $v2Routes);
+        $this->assertSame(108, $v2Routes);
 
         $expected = [
             ['GET', 'api/v2/kpi/definitions', 'permission:bi.dashboard.view'],
@@ -54,6 +54,8 @@ final class PermissionAndCompatibilityTest extends V2TestCase
             ['GET', 'api/v2/payments/{payment}/history', 'permission:bi.payments.view'],
 
             ['GET', 'api/v2/refunds', 'permission:bi.refunds.view'],
+            ['GET', 'api/v2/refunds/remaining', 'permission:bi.refunds.view'],
+            ['GET', 'api/v2/refunds/cash-accounts', 'permission:bi.refunds.pay'],
             ['POST', 'api/v2/refunds', 'permission:bi.refunds.request'],
             ['POST', 'api/v2/refunds/{refund}/approve', 'permission:bi.refunds.approve'],
             ['POST', 'api/v2/refunds/{refund}/reject', 'permission:bi.refunds.reject'],
@@ -133,8 +135,6 @@ final class PermissionAndCompatibilityTest extends V2TestCase
 
             ['GET', 'api/v2/finance/p4/budgets', 'permission:bi.finance.budget.view'],
             ['POST', 'api/v2/finance/p4/budgets', 'permission:bi.finance.budget.manage'],
-            ['GET', 'api/v2/finance/p4/targets', 'permission:bi.finance.target.view'],
-            ['POST', 'api/v2/finance/p4/targets', 'permission:bi.finance.target.manage'],
             ['GET', 'api/v2/finance/p4/reconciliations', 'permission:bi.finance.reconciliation.view'],
             ['POST', 'api/v2/finance/p4/reconciliations', 'permission:bi.finance.reconciliation.manage'],
             ['PATCH', 'api/v2/finance/p4/reconciliations/{reconciliation}/status', 'permission:bi.finance.reconciliation.manage'],

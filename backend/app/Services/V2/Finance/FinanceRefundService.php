@@ -18,9 +18,9 @@ final class FinanceRefundService
     ) {
     }
 
-    public function syncApproved(Refund $refund, ?User $actor = null): FinanceRefundRecord
+    public function syncApproved(Refund $refund, ?User $actor = null): ?FinanceRefundRecord
     {
-        return DB::transaction(function () use ($refund, $actor): FinanceRefundRecord {
+        return DB::transaction(function () use ($refund, $actor): ?FinanceRefundRecord {
             $refund = Refund::query()->whereKey($refund->id_refund)->lockForUpdate()->firstOrFail();
             $record = FinanceRefundRecord::query()->where('id_refund', $refund->id_refund)->lockForUpdate()->first();
             $payload = [
@@ -33,6 +33,21 @@ final class FinanceRefundService
                 'actor_name' => $actor?->name ?? 'system',
             ];
 
+            // Ditolak/void tidak boleh meninggalkan kewajiban refund.
+            // Jika belum pernah disetujui, jangan membuat finance_refund_records palsu.
+            if (in_array($refund->status, ['ditolak', 'void'], true)) {
+                if (! $record) {
+                    return null;
+                }
+
+                $before = $record->toArray();
+                $record->status = 'void';
+                $record->amount = $this->numbers->money($refund->nominal);
+                $record->save();
+                $this->audit->record('finance_refund_record', $record->id_finance_refund_record, 'sync', $actor, 'Refund ditolak/void; kewajiban refund dibatalkan', $before, $record->toArray());
+                return $record;
+            }
+
             if (! $record) {
                 $record = FinanceRefundRecord::create(array_merge($payload, [
                     'status' => $refund->paid_at ? 'paid' : 'approved_unpaid',
@@ -44,9 +59,7 @@ final class FinanceRefundService
             }
 
             $before = $record->toArray();
-            if (in_array($refund->status, ['ditolak', 'void'], true)) {
-                $record->status = 'void';
-            } elseif ($refund->paid_at) {
+            if ($refund->paid_at) {
                 $record->status = 'paid';
                 $record->paid_at = $refund->paid_at;
             } elseif ($refund->approved_at) {
@@ -63,6 +76,9 @@ final class FinanceRefundService
     public function markPaid(Refund $refund, ?User $actor = null, ?CashLedgerEntry $cashOutEntry = null): FinanceRefundRecord
     {
         $record = $this->syncApproved($refund, $actor);
+        if ($record === null) {
+            throw new \RuntimeException('Refund ditolak/void tidak dapat ditandai dibayarkan.');
+        }
         return DB::transaction(function () use ($record, $refund, $actor, $cashOutEntry): FinanceRefundRecord {
             $record = FinanceRefundRecord::query()->whereKey($record->id_finance_refund_record)->lockForUpdate()->firstOrFail();
             $before = $record->toArray();

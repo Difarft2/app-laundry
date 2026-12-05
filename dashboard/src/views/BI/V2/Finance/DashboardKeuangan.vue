@@ -39,7 +39,7 @@ const comparison = computed<BiRow | null>(() => (payload.value?.comparison as Bi
 <template>
   <AdminLayout>
     <div class="space-y-4 md:space-y-6">
-      <PageBreadcrumb page-title="Dashboard Keuangan · BI V2" />
+      <PageBreadcrumb page-title="Dashboard Keuangan" />
       <div class="flex flex-col gap-4 rounded-2xl border border-gray-200 bg-white px-5 py-5 lg:flex-row lg:items-center lg:justify-between lg:px-6 dark:border-gray-800 dark:bg-white/3">
         <div>
           <h1 class="text-lg font-semibold text-gray-800 dark:text-white/90">Dashboard Keuangan</h1>
@@ -48,15 +48,17 @@ const comparison = computed<BiRow | null>(() => (payload.value?.comparison as Bi
         <BiPeriodFilter :busy="loading" @refresh="load(true)" />
       </div>
 
-      <!-- A3 Alert Center integration -->
+      <!-- Alert Keuangan Aktif -->
       <div v-if="a3Alerts.length" class="space-y-2">
         <div class="flex items-center justify-between">
-          <h2 class="text-sm font-semibold text-red-600 dark:text-red-400">Alert Keuangan Aktif (A3)</h2>
-          <router-link to="/bi/v2/finance/alerts" class="text-xs text-blue-600 underline">Lihat Semua</router-link>
+          <h2 class="text-sm font-semibold text-red-600 dark:text-red-400">Alert Keuangan Aktif</h2>
         </div>
         <div v-for="(a, i) in a3Alerts" :key="i" class="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900/30 dark:bg-red-900/10 dark:text-red-400">
           <strong>[{{ a.priority ?? a.severity }}] {{ a.title }}</strong>: {{ a.message }}
         </div>
+      </div>
+      <div v-else-if="store.errorFor(a3Key)" class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-400">
+        Alert keuangan tidak dapat dimuat saat ini.
       </div>
 
       <BiPanel title="Indikator Utama" subtitle="Angka dihitung backend; frontend tidak menghitung ulang.">

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import OrderInvoiceDialog from '@/components/main/orders/OrderInvoiceDialog.vue'
 import { CheckCircleIcon, LoaderCircleIcon, PrinterIcon } from '@/icons/layout'
 import { orderStatusColor, orderStatusLabel } from '@/constants/orders'
 import { normalizeApiError } from '@/services/http'
@@ -28,6 +29,20 @@ const emit = defineEmits<{
 
 const printing = ref(false)
 const printError = ref<string | null>(null)
+
+// Tombol Invoice PNG membuka OrderInvoiceDialog existing memakai pesanan
+// yang baru saja dibuat; tidak ada generator invoice atau integrasi WAHA baru.
+const invoiceOpen = ref(false)
+const invoiceOrder = computed(() =>
+  props.order
+    ? { id_pesanan: props.order.id_pesanan, kode_pesanan: props.order.kode_pesanan }
+    : null,
+)
+
+const openInvoice = () => {
+  if (!props.order) return
+  invoiceOpen.value = true
+}
 
 const printOrder = async () => {
   const order = props.order
@@ -119,14 +134,20 @@ const printOrder = async () => {
         {{ printError }}
       </div>
 
-      <DialogFooter class="mx-0 mb-0 gap-3 p-0 pt-2 sm:justify-end">
+      <DialogFooter class="mx-0 mb-0 flex-wrap gap-3 p-0 pt-2 sm:justify-end">
         <Button variant="outline" @click="emit('update:open', false)">Tutup</Button>
         <Button :disabled="!order || printing" @click="printOrder">
           <LoaderCircleIcon v-if="printing" class="size-4 animate-spin" />
           <PrinterIcon v-else class="size-4" />
           {{ printing ? 'Menyiapkan struk...' : 'Cetak struk' }}
         </Button>
+        <Button :disabled="!order" @click="openInvoice">
+          <PrinterIcon class="size-4" />
+          Invoice PNG
+        </Button>
       </DialogFooter>
     </DialogContent>
   </Dialog>
+
+  <OrderInvoiceDialog v-model:open="invoiceOpen" :order="invoiceOrder" />
 </template>

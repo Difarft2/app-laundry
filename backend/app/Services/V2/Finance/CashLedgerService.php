@@ -112,6 +112,51 @@ final class CashLedgerService
     }
 
     /**
+     * Batalkan mutasi kas yang sudah `posted` tanpa menghapusnya (append-only
+     * trail; tidak membuat transaksi kas baru/fiktif). Saldo mengecualikan
+     * `void`. Idempotent: hanya `posted` yang diproses.
+     *
+     * @return list<CashLedgerEntry>
+     */
+    public function voidSource(string $sourceType, int $sourceId, ?User $actor = null, ?string $reason = null): array
+    {
+        return DB::transaction(function () use ($sourceType, $sourceId, $actor, $reason): array {
+            $entries = CashLedgerEntry::query()
+                ->where('source_type', $sourceType)
+                ->where('source_id', $sourceId)
+                ->where('status', 'posted')
+                ->whereNull('void_at')
+                ->orderBy('id_ledger_entry')
+                ->lockForUpdate()
+                ->get();
+
+            $voided = [];
+            $now = $this->clock->nowForDatabase();
+            foreach ($entries as $entry) {
+                $before = $this->snapshot($entry);
+                $entry->status = 'void';
+                $entry->void_at = $now;
+                $entry->void_by = $actor?->id;
+                $entry->void_reason = $reason;
+                $entry->save();
+
+                $this->audit->record(
+                    'cash_ledger_entry',
+                    $entry->id_ledger_entry,
+                    'void',
+                    $actor,
+                    $reason,
+                    $before,
+                    $this->snapshot($entry)
+                );
+                $voided[] = $entry;
+            }
+
+            return $voided;
+        });
+    }
+
+    /**
      * @param  array<string, mixed>  $data
      */
     private function assertIdempotentMatch(CashLedgerEntry $existing, array $data, float $amount, string $direction, string $entryType): void
@@ -162,6 +207,7 @@ final class CashLedgerService
         $posted = CashLedgerEntry::query()
             ->where('cash_account_id', $account->id_cash_account)
             ->where('status', 'posted')
+            ->whereNull('void_at')
             ->selectRaw("COALESCE(SUM(CASE WHEN direction='in' AND entry_type='external_in' THEN amount ELSE 0 END),0) as external_in")
             ->selectRaw("COALESCE(SUM(CASE WHEN direction='out' AND entry_type='external_out' THEN amount ELSE 0 END),0) as external_out")
             ->selectRaw("COALESCE(SUM(CASE WHEN direction='in' AND entry_type='transfer_in' THEN amount ELSE 0 END),0) as transfer_in")
@@ -184,14 +230,31 @@ final class CashLedgerService
         ];
     }
 
-    public function activeOpeningBalanceAmount(CashAccount $account): float
+    public function activeOpeningBalanceAmount(CashAccount $account, ?string $asOfDate = null): float
     {
-        $record = $account->openingBalances()
-            ->where('status', 'active')
+        $query = $account->openingBalances()->where('status', 'active');
+        if ($asOfDate !== null && $asOfDate !== '') {
+            $query->whereDate('effective_date', '<=', $asOfDate);
+        }
+
+        $record = $query
             ->orderByDesc('effective_date')
             ->orderByDesc('id_opening_balance')
             ->first();
 
         return $this->numbers->money($record?->amount ?? 0);
+    }
+
+    public function activeOpeningBalanceRecord(CashAccount $account, ?string $asOfDate = null): ?\App\Models\V2\CashAccountOpeningBalance
+    {
+        $query = $account->openingBalances()->where('status', 'active');
+        if ($asOfDate !== null && $asOfDate !== '') {
+            $query->whereDate('effective_date', '<=', $asOfDate);
+        }
+
+        return $query
+            ->orderByDesc('effective_date')
+            ->orderByDesc('id_opening_balance')
+            ->first();
     }
 }

@@ -122,6 +122,10 @@ const metaOf = (value: unknown): BiPaged<unknown>['meta'] => {
 }
 
 export const pagedOf = <T>(value: unknown): BiPaged<T> => {
+  // `unwrap` melepas lapisan `{success,message,data}`; beberapa endpoint (mis.
+  // `/refunds`) mengirim `data` sebagai array polos tanpa `meta`. Tangani
+  // array di sini agar daftar tidak kosong.
+  if (Array.isArray(value)) return { items: value as T[], meta: {} }
   if (!isRow(value)) return { items: [], meta: {} }
 
   return {
@@ -285,7 +289,9 @@ const normalizeDashboard = (value: unknown): BiDashboardPayload => {
     })
   }
 
-  return { metrics, sections, raw }
+  // Preserve top-level fields (trend, comparison, accounts, mutations, summary, etc.)
+  // so views can read them directly while also exposing normalized metrics/sections.
+  return { ...(isRow(value) ? (value as BiRow) : {}), metrics, sections, raw }
 }
 
 /** `filters` bisa berupa map definisi, array definisi, atau array nama field. */
@@ -540,8 +546,9 @@ const downloadExport = async (
   reportId: string,
   format: BiExportFormat,
   params: BiFilters,
+  basePath = '/reports',
 ): Promise<void> => {
-  const response = await httpV2.get<Blob>(`/reports/${encoded(reportId)}/export`, {
+  const response = await httpV2.get<Blob>(`${basePath}/${encoded(reportId)}/export`, {
     params: { ...params, format },
     responseType: 'blob',
   })
@@ -616,6 +623,10 @@ export const biV2Api = {
     pagedOf<BiRow>(await get<unknown>('/refunds', params)),
 
   createRefund: (payload: BiRow) => post<BiRow>('/refunds', payload),
+  refundRemaining: async (params: BiFilters = {}): Promise<BiRow> =>
+    get<BiRow>('/refunds/remaining', params),
+  refundCashAccounts: async (): Promise<BiRow[]> =>
+    pagedOf<BiRow>(await get<unknown>('/refunds/cash-accounts')).items,
   approveRefund: (refund: string | number, payload: BiRow = {}) =>
     post<BiRow>(`/refunds/${encoded(refund)}/approve`, payload),
   rejectRefund: (refund: string | number, payload: BiRow) =>
@@ -666,104 +677,98 @@ export const biV2Api = {
 
   // Finance — Cash Accounts
   cashAccounts: async (params: BiFilters = {}): Promise<BiPaged<BiRow>> =>
-    pagedOf<BiRow>(await get<unknown>('/cash-accounts', params)),
-  cashAccountsStore: (payload: BiRow) => post<BiRow>('/cash-accounts', payload),
+    pagedOf<BiRow>(await get<unknown>('/finance/cash-accounts', params)),
+  cashAccountsStore: (payload: BiRow) => post<BiRow>('/finance/cash-accounts', payload),
 
   // Finance — Transfers
   transfers: async (params: BiFilters = {}): Promise<BiPaged<BiRow>> =>
-    pagedOf<BiRow>(await get<unknown>('/transfers', params)),
-  transfersStore: (payload: BiRow) => post<BiRow>('/transfers', payload),
+    pagedOf<BiRow>(await get<unknown>('/finance/transfers', params)),
+  transfersStore: (payload: BiRow) => post<BiRow>('/finance/transfers', payload),
 
   // Finance — Cash Receipts
   cashReceipts: async (params: BiFilters = {}): Promise<BiPaged<BiRow>> =>
-    pagedOf<BiRow>(await get<unknown>('/cash-receipts', params)),
-  cashReceiptsStore: (payload: BiRow) => post<BiRow>('/cash-receipts', payload),
+    pagedOf<BiRow>(await get<unknown>('/finance/cash-receipts', params)),
+  cashReceiptsStore: (payload: BiRow) => post<BiRow>('/finance/cash-receipts', payload),
 
   // Finance — Expense Payments
   expensePayments: async (expenseId?: string, params: BiFilters = {}): Promise<BiPaged<BiRow>> =>
     expenseId
-      ? pagedOf<BiRow>(await get<unknown>(`/expenses/${expenseId}/payments`, params))
-      : pagedOf<BiRow>(await get<unknown>('/expense-payments', params)),
+      ? pagedOf<BiRow>(await get<unknown>(`/finance/expenses/${expenseId}/payments`, params))
+      : pagedOf<BiRow>(await get<unknown>('/finance/expense-payments', params)),
   expensePaymentsStore: (expenseId: string | number, payload: BiRow) =>
-    post<BiRow>(`/expenses/${encoded(expenseId)}/payments`, payload),
+    post<BiRow>(`/finance/expenses/${encoded(expenseId)}/payments`, payload),
 
-  // Finance — Opening Balances
-  // Note: GET listing not available in backend, only create/correct via POST
-  saldoAwal: async (params: BiFilters = {}): Promise<BiPaged<BiRow>> =>
-    pagedOf<BiRow>([]),
-
-  // Finance — Cash Outflows (DEFERRED)
-  cashOutflows: async (params: BiFilters = {}): Promise<BiPaged<BiRow>> =>
-    pagedOf<BiRow>([]),
-
-  // Finance P4 — Targets (Route guard removed, but methods kept for API compatibility)
-  financeP4Targets: async (params: BiFilters = {}): Promise<BiPaged<BiRow>> =>
-    pagedOf<BiRow>(await get<unknown>('/p4/targets', params)),
-  financeP4UpsertTarget: (payload: BiRow) => post<BiRow>('/p4/targets', payload),
+  // Finance — Opening Balances (Saldo Awal)
+  saldoAwalList: async (params: BiFilters = {}): Promise<unknown> =>
+    get<unknown>('/finance/opening-balances', params),
+  createOpeningBalance: (cashAccountId: string | number, payload: BiRow) =>
+    post<BiRow>(`/finance/cash-accounts/${encoded(cashAccountId)}/opening-balance`, payload),
+  correctOpeningBalance: (openingBalanceId: string | number, payload: BiRow) =>
+    post<BiRow>(`/finance/opening-balances/${encoded(openingBalanceId)}/correct`, payload),
 
   // Finance P4 — Budgets
   financeP4Budgets: async (params: BiFilters = {}): Promise<BiPaged<BiRow>> =>
-    pagedOf<BiRow>(await get<unknown>('/p4/budgets', params)),
-  financeP4UpsertBudget: (payload: BiRow) => post<BiRow>('/p4/budgets', payload),
+    pagedOf<BiRow>(await get<unknown>('/finance/p4/budgets', params)),
+  financeP4UpsertBudget: (payload: BiRow) => post<BiRow>('/finance/p4/budgets', payload),
 
   // Finance P4 — Reconciliations
   financeP4Reconciliations: async (params: BiFilters = {}): Promise<BiPaged<BiRow>> =>
-    pagedOf<BiRow>(await get<unknown>('/p4/reconciliations', params)),
-  financeP4CreateReconciliation: (payload: BiRow) => post<BiRow>('/p4/reconciliations', payload),
+    pagedOf<BiRow>(await get<unknown>('/finance/p4/reconciliations', params)),
+  financeP4CreateReconciliation: (payload: BiRow) => post<BiRow>('/finance/p4/reconciliations', payload),
   financeP4UpdateReconciliationStatus: (reconciliation: string | number, payload: BiRow) =>
-    post<BiRow>(`/p4/reconciliations/${encoded(reconciliation)}/status`, payload),
+    post<BiRow>(`/finance/p4/reconciliations/${encoded(reconciliation)}/status`, payload),
 
   // Finance P4 — Expense Approvals
   financeP4ExpenseApprovals: async (params: BiFilters = {}): Promise<BiPaged<BiRow>> =>
-    pagedOf<BiRow>(await get<unknown>('/p4/expense-approvals', params)),
+    pagedOf<BiRow>(await get<unknown>('/finance/p4/expense-approvals', params)),
   financeP4SubmitExpenseApproval: (expense: string | number, payload: BiRow = {}) =>
-    post<BiRow>(`/p4/expense-approvals/${encoded(expense)}/submit`, payload),
+    post<BiRow>(`/finance/p4/expense-approvals/${encoded(expense)}/submit`, payload),
   financeP4DecideExpenseApproval: (approval: string | number, payload: BiRow) =>
-    post<BiRow>(`/p4/expense-approvals/${encoded(approval)}/decide`, payload),
+    post<BiRow>(`/finance/p4/expense-approvals/${encoded(approval)}/decide`, payload),
 
   // Finance P3 — Reports & Analytics
   financeP3Dashboard: async (params: BiFilters = {}): Promise<BiDashboardPayload> =>
-    normalizeDashboard(await get<unknown>('/p3/dashboard', params)),
-  financeP3Revenue: async (params: BiFilters = {}): Promise<BiPaged<BiRow>> =>
-    pagedOf<BiRow>(await get<unknown>('/p3/revenue', params)),
-  financeP3Expenses: async (params: BiFilters = {}): Promise<BiPaged<BiRow>> =>
-    pagedOf<BiRow>(await get<unknown>('/p3/expenses', params)),
+    normalizeDashboard(await get<unknown>('/finance/p3/dashboard', params)),
+  financeP3Revenue: async (params: BiFilters = {}): Promise<BiRow> =>
+    get<BiRow>('/finance/p3/revenue', params),
+  financeP3Expenses: async (params: BiFilters = {}): Promise<BiRow> =>
+    get<BiRow>('/finance/p3/expenses', params),
   financeP3ProfitLoss: async (params: BiFilters = {}): Promise<BiDashboardPayload> =>
-    normalizeDashboard(await get<unknown>('/p3/profit-loss', params)),
+    normalizeDashboard(await get<unknown>('/finance/p3/profit-loss', params)),
   financeP3CashFlow: async (params: BiFilters = {}): Promise<BiDashboardPayload> =>
-    normalizeDashboard(await get<unknown>('/p3/cash-flow', params)),
+    normalizeDashboard(await get<unknown>('/finance/p3/cash-flow', params)),
   financeP3Reports: async (params: BiFilters = {}): Promise<BiReportDefinition[]> =>
-    normalizeReportDefinitions(await get<unknown>('/p3/reports', params)),
+    normalizeReportDefinitions(await get<unknown>('/finance/p3/reports', params)),
   financeP3Report: async (reportId: string, params: BiFilters = {}): Promise<BiReportPayload> =>
-    normalizeReport(await get<unknown>(`/p3/reports/${encoded(reportId)}`, params)),
+    normalizeReport(await get<unknown>(`/finance/p3/reports/${encoded(reportId)}`, params)),
   financeP3ReportDrilldown: async (reportId: string, params: BiFilters = {}): Promise<BiDrilldownPayload> =>
-    normalizeDrilldown(await get<unknown>(`/p3/reports/${encoded(reportId)}/drilldown`, params)),
+    normalizeDrilldown(await get<unknown>(`/finance/p3/reports/${encoded(reportId)}/drilldown`, params)),
   exportFinanceP3Report: (reportId: string, format: BiExportFormat, params: BiFilters = {}) =>
-    downloadExport(reportId, format, params),
+    downloadExport(reportId, format, params, '/finance/p3/reports'),
 
   // Finance P5 — Alerts
   financeP5Alerts: async (params: BiFilters = {}): Promise<BiPaged<BiRow>> =>
-    pagedOf<BiRow>(await get<unknown>('/p5/alerts', params)),
+    pagedOf<BiRow>(await get<unknown>('/finance/p5/alerts', params)),
   financeP5Alert: async (alertId: string | number): Promise<BiRow> =>
-    get<BiRow>(`/p5/alerts/${encoded(alertId)}`),
+    get<BiRow>(`/finance/p5/alerts/${encoded(alertId)}`),
   financeP5AlertRead: (alertId: string | number) =>
-    post<BiRow>(`/p5/alerts/${encoded(alertId)}/read`),
+    post<BiRow>(`/finance/p5/alerts/${encoded(alertId)}/read`),
   financeP5AlertAcknowledge: (alertId: string | number, payload: BiRow = {}) =>
-    post<BiRow>(`/p5/alerts/${encoded(alertId)}/acknowledge`, payload),
+    post<BiRow>(`/finance/p5/alerts/${encoded(alertId)}/acknowledge`, payload),
   financeP5AlertDismiss: (alertId: string | number, payload: BiRow = {}) =>
-    post<BiRow>(`/p5/alerts/${encoded(alertId)}/dismiss`, payload),
+    post<BiRow>(`/finance/p5/alerts/${encoded(alertId)}/dismiss`, payload),
 
   // Finance P5 — Service Performance
   financeP5ServicePerformance: async (params: BiFilters = {}): Promise<BiRow> =>
-    get<BiRow>('/p5/service-performance', params),
+    get<BiRow>('/finance/p5/service-performance', params),
 
   // Finance P5 — Summaries
   financeP5Summaries: async (params: BiFilters = {}): Promise<BiPaged<BiRow>> =>
-    pagedOf<BiRow>(await get<unknown>('/p5/summaries', params)),
+    pagedOf<BiRow>(await get<unknown>('/finance/p5/summaries', params)),
   financeP5Summary: async (snapshotId: string | number): Promise<BiRow> =>
-    get<BiRow>(`/p5/summaries/${encoded(snapshotId)}`),
+    get<BiRow>(`/finance/p5/summaries/${encoded(snapshotId)}`),
   financeP5GenerateSummary: (payload: BiRow) =>
-    post<BiRow>('/p5/summaries/generate', payload),
+    post<BiRow>('/finance/p5/summaries/generate', payload),
   financeP5RegenerateSummary: (snapshotId: string | number, payload: BiRow = {}) =>
-    post<BiRow>(`/p5/summaries/${encoded(snapshotId)}/regenerate`, payload),
+    post<BiRow>(`/finance/p5/summaries/${encoded(snapshotId)}/regenerate`, payload),
 }

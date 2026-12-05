@@ -6,12 +6,15 @@ use App\Http\Requests\Api\V2\Payment\Refund\ApproveRefundRequest;
 use App\Http\Requests\Api\V2\Payment\Refund\IndexRefundRequest;
 use App\Http\Requests\Api\V2\Payment\Refund\PayRefundRequest;
 use App\Http\Requests\Api\V2\Payment\Refund\RejectRefundRequest;
+use App\Http\Requests\Api\V2\Payment\Refund\RemainingRefundRequest;
 use App\Http\Requests\Api\V2\Payment\Refund\StoreRefundRequest;
 use App\Http\Requests\Api\V2\Payment\Refund\VoidRefundRequest;
 use App\Http\Resources\Api\V2\Payment\RefundResource;
+use App\Models\V2\CashAccount;
 use App\Models\V2\Refund;
 use App\Services\V2\Payment\RefundService;
 use App\Services\V2\Shared\BiAccessService;
+use Illuminate\Http\Request;
 
 class RefundController extends V2Controller
 {
@@ -61,6 +64,44 @@ class RefundController extends V2Controller
             RefundResource::collection($refunds),
             'Daftar refund berhasil dimuat.'
         );
+    }
+
+    public function remaining(RemainingRefundRequest $request)
+    {
+        $this->access->allow($this->actor($request), 'bi.refunds.view');
+
+        return $this->success(
+            $this->refunds->remaining($request->validated()),
+            'Sisa nominal refund berhasil dimuat.'
+        );
+    }
+
+    /**
+     * Daftar akun kas aktif untuk pembayaran refund.
+     *
+     * Endpoint ini sengaja tidak memakai permission finance yang luas:
+     * Owner hanya perlu `bi.refunds.pay` untuk memilih sumber kas refund.
+     */
+    public function cashAccounts(Request $request)
+    {
+        $actor = $this->actor($request);
+        $this->access->ownerOnly($actor);
+        $this->access->allow($actor, 'bi.refunds.pay');
+
+        $accounts = CashAccount::query()
+            ->where('is_active', true)
+            ->orderByDesc('is_default')
+            ->orderBy('nama_akun')
+            ->get([
+                'id_cash_account',
+                'kode_akun',
+                'nama_akun',
+                'tipe_akun',
+                'is_default',
+                'is_active',
+            ]);
+
+        return $this->success($accounts, 'Akun kas refund berhasil dimuat.');
     }
 
     public function store(StoreRefundRequest $request)

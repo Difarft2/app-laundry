@@ -15,6 +15,11 @@ class OpeningBalanceController extends V2Controller
     {
     }
 
+    public function index(Request $request): JsonResponse
+    {
+        return $this->success($this->openingBalances->list($request->query('cash_account_id'), $request->query('status')));
+    }
+
     public function store(Request $request, CashAccount $cashAccount): JsonResponse
     {
         $data = $request->validate([

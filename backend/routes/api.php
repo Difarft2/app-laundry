@@ -181,6 +181,12 @@ Route::prefix('v1')->group(function () {
             Route::get('/{order}/receipt', [OrderController::class, 'receipt'])
                 ->middleware('permission:orders.view');
 
+            Route::get('/{order}/invoice', [OrderController::class, 'invoice'])
+                ->middleware('permission:orders.view');
+
+            Route::post('/{order}/invoice/whatsapp', [OrderController::class, 'sendInvoiceWhatsapp'])
+                ->middleware('permission:orders.view');
+
             Route::post('/{order}/delivery', [OrderController::class, 'createDelivery'])
                 ->middleware('permission:delivery.assign');
 

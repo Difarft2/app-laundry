@@ -21,6 +21,8 @@ Route::prefix('v2/finance')->middleware('auth:sanctum')->group(function (): void
         ->middleware('permission:bi.finance.cash_accounts.manage');
     Route::patch('/cash-accounts/{cashAccount}', [CashAccountController::class, 'update'])
         ->middleware('permission:bi.finance.cash_accounts.manage');
+    Route::get('/opening-balances', [OpeningBalanceController::class, 'index'])
+        ->middleware('permission:bi.finance.transactions.view');
     Route::post('/cash-accounts/{cashAccount}/opening-balance', [OpeningBalanceController::class, 'store'])
         ->middleware('permission:bi.finance.opening_balance.create');
 
@@ -52,7 +54,7 @@ Route::prefix('v2/finance')->middleware('auth:sanctum')->group(function (): void
     Route::prefix('p3')->middleware('permission:bi.finance.dashboard.view|bi.finance.reports.view|bi.finance.transactions.view')->group(function (): void {
         Route::get('/dashboard', [FinanceReportController::class, 'dashboard']);
         Route::get('/revenue', [FinanceReportController::class, 'revenue']);
-        Route::get('/expenses', [FinanceReportController::class, 'expenses']);
+        Route::get('/expenses', [FinanceReportController::class, 'expenses'])->middleware('permission:bi.expenses.view');
         Route::get('/profit-loss', [FinanceReportController::class, 'profitLoss']);
         Route::get('/cash-flow', [FinanceReportController::class, 'cashFlow']);
         Route::get('/reports', [FinanceReportController::class, 'reports']);
@@ -65,8 +67,6 @@ Route::prefix('v2/finance')->middleware('auth:sanctum')->group(function (): void
     Route::prefix('p4')->group(function (): void {
         Route::get('/budgets', [FinanceControlController::class, 'listBudgets'])->middleware('permission:bi.finance.budget.view');
         Route::post('/budgets', [FinanceControlController::class, 'upsertBudget'])->middleware('permission:bi.finance.budget.manage');
-        Route::get('/targets', [FinanceControlController::class, 'listTargets'])->middleware('permission:bi.finance.target.view');
-        Route::post('/targets', [FinanceControlController::class, 'upsertTarget'])->middleware('permission:bi.finance.target.manage');
         Route::get('/reconciliations', [FinanceControlController::class, 'listReconciliations'])->middleware('permission:bi.finance.reconciliation.view');
         Route::post('/reconciliations', [FinanceControlController::class, 'createReconciliation'])->middleware('permission:bi.finance.reconciliation.manage');
         Route::patch('/reconciliations/{reconciliation}/status', [FinanceControlController::class, 'updateReconciliationStatus'])->middleware('permission:bi.finance.reconciliation.manage');

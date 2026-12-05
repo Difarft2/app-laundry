@@ -49,7 +49,7 @@ onMounted(load)
 <template>
   <AdminLayout>
     <div class="space-y-4 md:space-y-6">
-      <PageBreadcrumb page-title="Ringkasan Berkala · BI V2" />
+      <PageBreadcrumb page-title="Ringkasan Berkala" />
       <BiPanel title="Ringkasan Berkala (A7)" subtitle="Snapshot immutable, versioned. Run biasa idempotent; regenerate membuat snapshot_version baru dengan audit.">
         <BiStatePanel v-if="error" :error="error" @retry="load" />
         <div v-if="canManage" class="mb-4 grid gap-2 rounded-lg border p-4 md:grid-cols-5 dark:border-gray-800">

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\V1\Permission;
 
+use App\Support\AdminManageablePermissions;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -20,8 +21,20 @@ class UserPermissionOverrideRequest extends FormRequest
                 'string',
                 'exists:permissions,name',
                 function (string $attribute, mixed $value, Closure $fail): void {
-                    if (is_string($value) && str_starts_with($value, 'bi.')) {
+                    if (! is_string($value)) {
+                        return;
+                    }
+
+                    // BI permissions can never be managed through API V1.
+                    if (str_starts_with($value, 'bi.')) {
                         $fail('Permission BI tidak dapat dikelola melalui API V1.');
+
+                        return;
+                    }
+
+                    // Strict allowlist for Admin-managed Karyawan/Kurir users.
+                    if (! AdminManageablePermissions::allows($value)) {
+                        $fail('Permission ini tidak dapat dikelola Admin.');
                     }
                 },
             ],

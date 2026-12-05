@@ -39,30 +39,31 @@ class FinanceP4ControlsTest extends V2TestCase
         $this->assertEquals('over_limit', $list2[0]['alert']);
     }
 
-    public function test_a2_targets_owner_manage_actuals_and_audit(): void
+    public function test_a2_finance_target_is_retired_but_historical_data_preserved(): void
     {
         $this->setClock('2026-12-10 10:00:00');
         $owner = $this->userWithRole('owner');
         $admin = $this->userWithRole('admin');
         $this->seedMasterData();
 
-        $order = $this->orderWithLines([['harga'=>100000,'jumlah'=>1]], ['status_pesanan'=>'selesai','completed_at'=>'2026-12-05 10:00:00','tanggal_selesai'=>'2026-12-05 10:00:00']);
-        app(RevenueRecognitionService::class)->recognizeForCompletedOrder($order, $owner);
+        // Historical target rows are preserved...
+        \App\Models\V2\FinanceTarget::create([
+            'period_month' => '2026-12',
+            'target_pendapatan_jasa' => 200000,
+            'target_pendapatan_bersih' => 150000,
+            'target_laba_bersih' => 50000,
+            'status' => 'active',
+        ]);
+        $this->assertDatabaseHas('finance_targets', ['period_month' => '2026-12', 'target_laba_bersih' => 50000]);
 
-        $this->actingAs($admin,'sanctum')->postJson('/api/v2/finance/p4/targets', [
-            'period_month'=>'2026-12','target_pendapatan_jasa'=>200000,'target_pendapatan_bersih'=>150000,'target_laba_bersih'=>50000,'reason'=>'admin try'
-        ])->assertStatus(403);
+        // ...but the FinanceTarget endpoint is retired (no management API).
+        $this->actingAs($owner, 'sanctum')->postJson('/api/v2/finance/p4/targets', [
+            'period_month' => '2026-12','target_pendapatan_jasa' => 1,'target_pendapatan_bersih' => 1,'target_laba_bersih' => 1,
+        ])->assertStatus(404);
+        $this->actingAs($admin, 'sanctum')->getJson('/api/v2/finance/p4/targets')->assertStatus(404);
 
-        $res = $this->actingAs($owner,'sanctum')->postJson('/api/v2/finance/p4/targets', [
-            'period_month'=>'2026-12','target_pendapatan_jasa'=>200000,'target_pendapatan_bersih'=>150000,'target_laba_bersih'=>50000,'reason'=>'setup'
-        ])->assertOk()->json('data');
-        $this->assertEquals(100000.0, (float) collect($res['targets'])->firstWhere('key','pendapatan_jasa')['actual']);
-        $this->assertEquals(50.0, (float) collect($res['targets'])->firstWhere('key','pendapatan_jasa')['achievement_percent']);
-
-        $this->actingAs($owner,'sanctum')->postJson('/api/v2/finance/p4/targets', [
-            'period_month'=>'2026-12','target_pendapatan_jasa'=>300000,'target_pendapatan_bersih'=>150000,'target_laba_bersih'=>50000,'reason'=>'revisi'
-        ])->assertOk();
-        $this->assertDatabaseHas('finance_target_revisions', ['action'=>'updated','reason'=>'revisi']);
+        // Historical target is NOT modified by the retired endpoint.
+        $this->assertDatabaseHas('finance_targets', ['period_month' => '2026-12', 'target_laba_bersih' => 50000]);
     }
 
     public function test_a4_reconciliation_compares_system_actual_no_auto_adjustment(): void

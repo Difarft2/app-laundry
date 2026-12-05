@@ -42,7 +42,13 @@ final class RevenueRecognitionService
                 return $existing;
             }
 
-            $recognizedAt = $order->completed_at ?? $order->tanggal_selesai ?? $this->clock->now();
+            // Gunakan hanya tanggal penyelesaian yang dapat dibuktikan.
+            $recognizedAt = $order->completed_at ?? $order->tanggal_selesai;
+            if (! $recognizedAt) {
+                throw ValidationException::withMessages([
+                    'completed_at' => 'Pesanan selesai tanpa tanggal penyelesaian kanonik (completed_at/tanggal_selesai) tidak dapat di-posting otomatis. Periksa histori pesanan.',
+                ]);
+            }
             $periodDate = $recognizedAt->copy()->timezone('Asia/Jakarta')->toDateString();
             $gross = $this->numbers->money($order->subtotal ?? 0);
             $discount = $this->numbers->money($order->diskon ?? 0);

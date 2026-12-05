@@ -29,10 +29,10 @@ const summary = computed<any>(() => payload.value?.summary ?? {})
 <template>
   <AdminLayout>
     <div class="space-y-4 md:space-y-6">
-      <PageBreadcrumb page-title="Laba Rugi · BI V2" />
+      <PageBreadcrumb page-title="Laporan Laba Rugi" />
       <div class="flex flex-col gap-4 rounded-2xl border border-gray-200 bg-white px-5 py-5 lg:flex-row lg:items-center lg:justify-between lg:px-6 dark:border-gray-800 dark:bg-white/3">
         <div>
-          <h1 class="text-lg font-semibold text-gray-800 dark:text-white/90">Laba Rugi</h1>
+          <h1 class="text-lg font-semibold text-gray-800 dark:text-white/90">Laporan Laba Rugi</h1>
           <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Laba Bersih = Pendapatan Bersih - Beban Usaha. Adjustment diterapkan pada periode koreksi.</p>
         </div>
         <BiPeriodFilter :busy="loading" @refresh="load(true)" />

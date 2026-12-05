@@ -55,11 +55,11 @@ class RefundTest extends V2TestCase
         $this->assertSame('kedaluwarsa', $payment->status_pembayaran);
 
         $requestRefund = $this->actingAs($karyawan, 'sanctum')->postJson('/api/v2/refunds', [
-            'id_pesanan' => $order->id_pesanan,
+            'kode_pesanan' => $order->kode_pesanan,
             'id_pembayaran' => $paymentId,
             'jenis_refund' => 'expired_funds',
             'nominal' => 100000,
-            'metode' => 'transfer_bank',
+            'metode' => 'tunai',
             'alasan' => 'Dana transfer diterima tetapi attempt kedaluwarsa',
             'evidence_type' => 'mutasi_rekening',
             'evidence_reference' => 'MUTASI-20261129-001',
@@ -71,6 +71,7 @@ class RefundTest extends V2TestCase
             ->assertJsonPath('data.jenis_refund', 'expired_funds')
             ->assertJsonPath('data.id_pembayaran', $paymentId)
             ->assertJsonPath('data.nominal', 100000)
+            ->assertJsonPath('data.metode', 'tunai')
             ->assertJsonPath('data.evidence_type', 'mutasi_rekening')
             ->assertJsonPath('data.evidence_reference', 'MUTASI-20261129-001');
 
@@ -79,6 +80,7 @@ class RefundTest extends V2TestCase
         $this->assertSame('diajukan', $refund->status);
         $this->assertSame('expired_funds', $refund->jenis_refund);
         $this->assertMoney(100000, $refund->nominal);
+        $this->assertSame('tunai', $refund->metode);
         $this->assertSame($karyawan->id, $refund->requested_by);
         $this->assertSame('MUTASI-20261129-001', $refund->evidence_reference);
         $this->assertNull($refund->verified_amount);
@@ -191,11 +193,11 @@ class RefundTest extends V2TestCase
         $this->assertNotNull($payAudit->occurred_at);
 
         $overCap = $this->actingAs($karyawan, 'sanctum')->postJson('/api/v2/refunds', [
-            'id_pesanan' => $order->id_pesanan,
+            'kode_pesanan' => $order->kode_pesanan,
             'id_pembayaran' => $paymentId,
             'jenis_refund' => 'expired_funds',
             'nominal' => 1,
-            'metode' => 'transfer_bank',
+            'metode' => 'tunai',
             'alasan' => 'Melebihi sisa dana expired attempt',
             'evidence_type' => 'bukti_transfer',
             'evidence_reference' => 'TRF-002',
@@ -222,7 +224,7 @@ class RefundTest extends V2TestCase
         ])->assertCreated();
 
         $over = $this->actingAs($karyawan, 'sanctum')->postJson('/api/v2/refunds', [
-            'id_pesanan' => $order->id_pesanan,
+            'kode_pesanan' => $order->kode_pesanan,
             'jenis_refund' => 'pembayaran',
             'nominal' => 60000,
             'metode' => 'tunai',
@@ -231,7 +233,7 @@ class RefundTest extends V2TestCase
         $over->assertStatus(422);
 
         $ok = $this->actingAs($karyawan, 'sanctum')->postJson('/api/v2/refunds', [
-            'id_pesanan' => $order->id_pesanan,
+            'kode_pesanan' => $order->kode_pesanan,
             'jenis_refund' => 'pembayaran',
             'nominal' => 30000,
             'metode' => 'tunai',
@@ -242,7 +244,7 @@ class RefundTest extends V2TestCase
         $this->assertMoney(30000, Refund::findOrFail($refundId)->nominal);
 
         $overRemaining = $this->actingAs($karyawan, 'sanctum')->postJson('/api/v2/refunds', [
-            'id_pesanan' => $order->id_pesanan,
+            'kode_pesanan' => $order->kode_pesanan,
             'jenis_refund' => 'pembayaran',
             'nominal' => 25000,
             'metode' => 'tunai',
@@ -251,7 +253,7 @@ class RefundTest extends V2TestCase
         $overRemaining->assertStatus(422);
 
         $remaining = $this->actingAs($karyawan, 'sanctum')->postJson('/api/v2/refunds', [
-            'id_pesanan' => $order->id_pesanan,
+            'kode_pesanan' => $order->kode_pesanan,
             'jenis_refund' => 'pembayaran',
             'nominal' => 20000,
             'metode' => 'tunai',
@@ -288,7 +290,7 @@ class RefundTest extends V2TestCase
         ])->assertCreated();
 
         $refundInNov = $this->actingAs($karyawan, 'sanctum')->postJson('/api/v2/refunds', [
-            'id_pesanan' => $order->id_pesanan,
+            'kode_pesanan' => $order->kode_pesanan,
             'jenis_refund' => 'pembayaran',
             'nominal' => 50000,
             'metode' => 'tunai',
@@ -321,7 +323,7 @@ class RefundTest extends V2TestCase
         ])->assertCreated();
 
         $refundDec = $this->actingAs($karyawan, 'sanctum')->postJson('/api/v2/refunds', [
-            'id_pesanan' => $order2->id_pesanan,
+            'kode_pesanan' => $order2->kode_pesanan,
             'jenis_refund' => 'pembayaran',
             'nominal' => 10000,
             'metode' => 'tunai',
@@ -357,13 +359,12 @@ class RefundTest extends V2TestCase
         $karyawan = $this->userWithRole('karyawan');
 
         $response = $this->actingAs($karyawan, 'sanctum')->postJson('/api/v2/refunds', [
-            'id_pesanan' => $order->id_pesanan,
+            'kode_pesanan' => $order->kode_pesanan,
             'id_pembayaran' => $paymentId,
             'jenis_refund' => 'expired_funds',
             'nominal' => 30000,
-            'metode' => 'transfer_bank',
+            'metode' => 'tunai',
             'alasan' => 'Dana masuk tetapi attempt kedaluwarsa',
-            'amount_received' => 30000,
         ]);
 
         $response->assertStatus(422)
@@ -378,11 +379,11 @@ class RefundTest extends V2TestCase
         $karyawan = $this->userWithRole('karyawan');
 
         $refundId = $this->actingAs($karyawan, 'sanctum')->postJson('/api/v2/refunds', [
-            'id_pesanan' => $order->id_pesanan,
+            'kode_pesanan' => $order->kode_pesanan,
             'id_pembayaran' => $paymentId,
             'jenis_refund' => 'expired_funds',
             'nominal' => 50000,
-            'metode' => 'transfer_bank',
+            'metode' => 'tunai',
             'alasan' => 'Mutasi dana diterima setelah attempt kedaluwarsa',
             'evidence_type' => 'referensi_transaksi',
             'evidence_reference' => 'TXN-88441',
@@ -421,11 +422,11 @@ class RefundTest extends V2TestCase
         $this->assertSame('Mutasi cocok dengan bukti transfer', $approvedEvent->metadata['evidence_confirmation']);
 
         $this->actingAs($karyawan, 'sanctum')->postJson('/api/v2/refunds', [
-            'id_pesanan' => $order->id_pesanan,
+            'kode_pesanan' => $order->kode_pesanan,
             'id_pembayaran' => $paymentId,
             'jenis_refund' => 'expired_funds',
             'nominal' => 1,
-            'metode' => 'transfer_bank',
+            'metode' => 'tunai',
             'alasan' => 'Mencoba melebihi nominal terverifikasi',
             'evidence_type' => 'mutasi_rekening',
             'evidence_reference' => 'TXN-88442',

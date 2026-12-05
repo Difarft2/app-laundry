@@ -1,6 +1,6 @@
 import type { PaginationLinks, PaginationMeta } from './auth'
 
-export type PaymentStatus = 'berhasil' | 'menunggu' | 'dibatalkan'
+export type PaymentStatus = 'berhasil' | 'menunggu' | 'ditolak' | 'kedaluwarsa' | 'dibatalkan'
 
 export type PaymentType = 'dp' | 'angsuran' | 'pelunasan'
 
@@ -22,6 +22,9 @@ export interface Payment {
   change_amount: number
   jenis_pembayaran: PaymentType
   status_pembayaran: PaymentStatus
+  void_at?: string | null
+  void_by?: number | null
+  void_reason?: string | null
   tanggal_pembayaran: string
   catatan: string | null
   created_at: string

@@ -48,7 +48,12 @@ class BiTestDatabaseGuardProvider extends ServiceProvider
                 return;
             }
 
-            $requestedConnection = $event->input->getOption('database');
+            // Tidak semua command Laravel (mis. `test`) mendefinisikan opsi
+            // `database`. Hanya baca opsi jika command benar-benar menyediakannya;
+            // proteksi database tidak dilemahkan, tetap pakai koneksi default.
+            $requestedConnection = $event->input->hasOption('database')
+                ? $event->input->getOption('database')
+                : null;
             $connection = is_string($requestedConnection) && $requestedConnection !== ''
                 ? $requestedConnection
                 : (string) config('database.default');

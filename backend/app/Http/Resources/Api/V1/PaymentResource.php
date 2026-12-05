@@ -49,6 +49,9 @@ class PaymentResource extends JsonResource
             }),
             'jenis_pembayaran' => $this->jenis_pembayaran,
             'status_pembayaran' => $this->status_pembayaran,
+            'void_at' => $this->void_at?->toDateTimeString(),
+            'void_by' => $this->void_by,
+            'void_reason' => $this->void_reason,
             'tanggal_pembayaran' => $this->tanggal_pembayaran,
             'catatan' => $this->catatan,
 

@@ -30,7 +30,7 @@ onMounted(load)
 <template>
   <AdminLayout>
     <div class="space-y-4 md:space-y-6">
-      <PageBreadcrumb page-title="Performa Layanan · BI V2" />
+      <PageBreadcrumb page-title="Performa Layanan" />
       <BiPanel title="Performa Layanan (A6)" subtitle="Alokasi proporsional berdasarkan detail_pesanan.netto terhadap revenue recognition P2 yang eligible. Laba per layanan belum tersedia.">
         <div class="mb-4 flex flex-wrap items-end gap-3">
           <label class="text-sm">Periode

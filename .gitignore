@@ -33,3 +33,8 @@ Thumbs.db
 !.vscode/extensions.json
 *.suo
 *.user
+
+# Local database backups — never commit PII dumps
+backups/*.sql
+backups/
+!backups/.gitkeep

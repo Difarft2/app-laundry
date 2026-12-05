@@ -295,6 +295,11 @@ watch(
 
 const onSubmit = async (event?: Event) => {
   event?.preventDefault()
+
+  // Mencegah double submission: klik submit berulang tidak mengirim request
+  // duplikat selama permintaan sebelumnya masih berjalan.
+  if (submitting.value) return
+
   submitted.value = true
   clearServerError()
 
@@ -344,14 +349,32 @@ const onSubmit = async (event?: Event) => {
       id_metode_pembayaran: 'idMetodePembayaran',
       jumlah_bayar: 'jumlahBayar',
       status_pembayaran: 'statusPembayaran',
+      cara_bayar: 'caraBayar',
     }
 
-    fieldErrors.value = Object.fromEntries(
-      Object.entries(translated).map(([key, value]) => [mapping[key] ?? key, value]),
-    )
+    fieldErrors.value = {}
+
+    const unmappedMessages: string[] = []
+
+    for (const [backendKey, message] of Object.entries(translated)) {
+      const mappedFormKey = mapping[backendKey]
+
+      if (mappedFormKey) {
+        // Simpan dengan kunci backend (mis. `detail_pesanan.0.jumlah`) agar
+        // `errorOf` lewat `serverFieldKey` bisa menemukannya; kunci form
+        // (mis. `jumlah`) tidak pernah cocok dan error terlihat "tidak terjadi".
+        fieldErrors.value[backendKey] = message
+      } else {
+        // Aturan bisnis/field lain (mis. `cara_bayar`, `detail_pesanan`) tidak
+        // punya field form; tampilkan lewat serverError agar tidak hilang.
+        unmappedMessages.push(message)
+      }
+    }
 
     if (Object.keys(fieldErrors.value).length === 0) {
-      serverError.value = apiError.message
+      serverError.value = unmappedMessages.length > 0 ? unmappedMessages.join(' ') : apiError.message
+    } else if (unmappedMessages.length > 0) {
+      serverError.value = unmappedMessages.join(' ')
     }
   } finally {
     submitting.value = false
@@ -751,7 +774,7 @@ const onSubmit = async (event?: Event) => {
           <DialogClose as-child>
             <Button variant="outline" type="button" :disabled="submitting">Batal</Button>
           </DialogClose>
-          <Button type="submit" :disabled="submitting || servicesLoading">
+          <Button type="submit" :disabled="submitting">
             {{ submitting ? 'Menyimpan...' : 'Buat pesanan' }}
           </Button>
         </DialogFooter>

@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Api\V2\Payment\Refund;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class StoreRefundRequest extends FormRequest
@@ -10,6 +11,15 @@ class StoreRefundRequest extends FormRequest
     public function authorize(): bool
     {
         return true;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        if ($this->filled('kode_pesanan')) {
+            $this->merge([
+                'kode_pesanan' => Str::upper(trim((string) $this->input('kode_pesanan'))),
+            ]);
+        }
     }
 
     /**
@@ -20,18 +30,18 @@ class StoreRefundRequest extends FormRequest
         $expiredFunds = $this->input('jenis_refund') === 'expired_funds';
 
         return [
-            'id_pesanan' => ['required', 'integer', 'exists:pesanan,id_pesanan'],
+            'kode_pesanan' => ['required', 'string', 'max:50', Rule::exists('pesanan', 'kode_pesanan')->whereNull('deleted_at')],
             'id_pembayaran' => [
                 'nullable',
                 'integer',
-                'exists:pembayaran,id_pembayaran',
+                Rule::exists('pembayaran', 'id_pembayaran')->whereNull('deleted_at'),
             ],
             'jenis_refund' => [
                 'sometimes',
                 Rule::in(['pembayaran', 'expired_funds']),
             ],
             'nominal' => ['required', 'numeric', 'gt:0'],
-            'metode' => ['required', 'string', 'max:50'],
+            'metode' => ['required', 'string', Rule::in(['tunai'])],
             'alasan' => ['required', 'string', 'min:3'],
 
             'evidence_type' => [
@@ -66,9 +76,12 @@ class StoreRefundRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'kode_pesanan.required' => 'Nomor nota wajib diisi.',
+            'kode_pesanan.exists' => 'Nomor nota tidak ditemukan.',
             'evidence_type.required' => 'Jenis bukti wajib diisi untuk refund dana kedaluwarsa.',
             'evidence_reference.required' => 'Referensi bukti wajib diisi untuk refund dana kedaluwarsa.',
             'evidence_detail.required' => 'Keterangan bukti wajib diisi untuk refund dana kedaluwarsa.',
+            'metode' => 'Metode refund harus tunai.',
         ];
     }
 }

@@ -10,6 +10,7 @@ use App\Http\Resources\Api\V1\DeliveryTaskResource;
 use App\Models\AntarJemput;
 use App\Models\Pesanan;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -48,7 +49,7 @@ class DeliveryTaskController extends Controller
         return $task->load($this->relations());
     }
 
-    private function scopeForUser(Request $request, $query)
+    private function scopeForUser(Request $request, Builder $query): Builder
     {
         if ($request->user()->hasRole('kurir')) {
             $query->where(function ($query) use ($request) {

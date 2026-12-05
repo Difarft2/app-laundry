@@ -85,11 +85,11 @@ const doExport = async (format: 'pdf' | 'xlsx') => {
 <template>
   <AdminLayout>
     <div class="space-y-4 md:space-y-6">
-      <PageBreadcrumb page-title="Laporan · BI V2" />
+      <PageBreadcrumb page-title="Laporan Keuangan" />
       <div class="flex flex-col gap-4 rounded-2xl border border-gray-200 bg-white px-5 py-5 lg:flex-row lg:items-center lg:justify-between lg:px-6 dark:border-gray-800 dark:bg-white/3">
         <div>
           <h1 class="text-lg font-semibold text-gray-800 dark:text-white/90">Laporan Keuangan</h1>
-          <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Rekap laporan keuangan, drilldown sumber data, dan ekspor (permission bi.export).</p>
+          <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Rekap laporan keuangan, drilldown sumber data, dan ekspor.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <div class="mr-2 flex rounded-lg border p-1 dark:border-gray-800">
@@ -133,7 +133,7 @@ const doExport = async (format: 'pdf' | 'xlsx') => {
       </template>
 
       <template v-else-if="activeTab === 'service-performance'">
-        <BiPanel title="Performa Layanan (A6)" subtitle="Alokasi proporsional berdasarkan detail_pesanan.netto terhadap revenue recognition P2 yang eligible.">
+        <BiPanel title="Performa Layanan" subtitle="Alokasi proporsional berdasarkan detail_pesanan.netto terhadap revenue recognition P2 yang eligible.">
           <div class="mb-4 rounded border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
             Laba/margin per layanan belum ditampilkan. PD-P5-09: adjustment revenue tanpa dasar atribusi deterministik diblokir.
           </div>
@@ -152,18 +152,18 @@ const doExport = async (format: 'pdf' | 'xlsx') => {
       </template>
 
       <template v-else-if="activeTab === 'summaries'">
-        <BiPanel title="Ringkasan Berkala (A7)" subtitle="Snapshot immutable, versioned. Hanya 20 ringkasan terakhir.">
+        <BiPanel title="Ringkasan Berkala" subtitle="Snapshot immutable, versioned. Hanya 20 ringkasan terakhir.">
           <template #header-right>
-            <router-link v-if="canManageSummaries" to="/bi/v2/finance/summaries" class="text-xs text-blue-600 underline">Manajemen Ringkasan</router-link>
+
           </template>
           <BiDataTable :rows="a7Items" :loading="a7Loading" :columns="[
             { key: 'summary_type', label: 'Tipe', type: 'badge' },
-            { key: 'period.label', label: 'Periode' },
+            { key: 'period', label: 'Periode' },
             { key: 'snapshot_version', label: 'Versi' },
             { key: 'is_current', label: 'Current', type: 'badge' },
             { key: 'status', label: 'Status', type: 'badge' },
             { key: 'generated_at', label: 'Dihasilkan' },
-          ]" @row-click="(row) => $router.push({ name: 'BiV2FinanceSummaries', query: { id: row.snapshot_id }})" />
+          ]" />
         </BiPanel>
       </template>
     </div>

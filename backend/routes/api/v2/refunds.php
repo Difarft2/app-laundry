@@ -8,6 +8,12 @@ Route::prefix('v2')->middleware('auth:sanctum')->group(function () {
         Route::get('/', [RefundController::class, 'index'])
             ->middleware('permission:bi.refunds.view');
 
+        Route::get('/remaining', [RefundController::class, 'remaining'])
+            ->middleware('permission:bi.refunds.view');
+
+        Route::get('/cash-accounts', [RefundController::class, 'cashAccounts'])
+            ->middleware('permission:bi.refunds.pay');
+
         Route::post('/', [RefundController::class, 'store'])
             ->middleware('permission:bi.refunds.request');
 

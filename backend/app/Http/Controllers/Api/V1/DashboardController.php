@@ -16,6 +16,7 @@ use App\Models\RiwayatProsesLaundry;
 use App\Models\RiwayatStatusPesanan;
 use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -49,7 +50,7 @@ class DashboardController extends Controller
 
         $metrics = $isCourier
             ? $this->courierMetrics($request)
-            : $this->operationalMetrics($ordersQuery, $tasksQuery);
+            : $this->operationalMetrics($ordersQuery, $tasksQuery, $user);
 
         $recentTasks = (clone $tasksQuery)
             ->with([
@@ -155,7 +156,7 @@ class DashboardController extends Controller
         ]);
     }
 
-    private function roleOf($user): string
+    private function roleOf(User $user): string
     {
         foreach (self::ROLES as $role) {
             if ($user->hasRole($role)) {
@@ -166,7 +167,8 @@ class DashboardController extends Controller
         return 'user';
     }
 
-    private function scopeTasks(Request $request, $query): void
+    /** @param Builder<AntarJemput> $query */
+    private function scopeTasks(Request $request, Builder $query): void
     {
         if (!$request->user()->hasRole('kurir')) {
             return;
@@ -181,9 +183,16 @@ class DashboardController extends Controller
         });
     }
 
-    private function operationalMetrics($ordersQuery, $tasksQuery): array
-    {
-        $role = $this->roleOf(auth()->user());
+    /**
+     * @param Builder<Pesanan> $ordersQuery
+     * @param Builder<AntarJemput> $tasksQuery
+     */
+    private function operationalMetrics(
+        Builder $ordersQuery,
+        Builder $tasksQuery,
+        User $user,
+    ): array {
+        $role = $this->roleOf($user);
         $today = today();
 
         // Metrik ini hanya dipanggil untuk owner, admin, dan karyawan.
@@ -371,7 +380,7 @@ class DashboardController extends Controller
             ->all();
     }
 
-    private function laundryQueue($ordersQuery): array
+    private function laundryQueue(Builder $ordersQuery): array
     {
         return (clone $ordersQuery)
             ->with('detailPesanan')
@@ -384,7 +393,7 @@ class DashboardController extends Controller
             ->latest('tanggal_masuk')
             ->limit(10)
             ->get()
-            ->map(fn(Pesanan $order) => [
+            ->map(fn($order) => [
                 'id_pesanan' => $order->id_pesanan,
                 'kode_pesanan' => $order->kode_pesanan,
                 'pelanggan' => [
@@ -476,6 +485,7 @@ class DashboardController extends Controller
             ->groupBy('id_pesanan')
             ->pluck('total', 'id_pesanan');
 
+        /** @var \Illuminate\Database\Eloquent\Collection<int, Pesanan> $orders */
         $orders = Pesanan::query()
             ->where('status_pesanan', '!=', 'dibatalkan')
             ->latest('tanggal_masuk')

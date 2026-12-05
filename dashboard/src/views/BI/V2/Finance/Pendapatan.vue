@@ -30,10 +30,10 @@ const alerts = computed<BiRow[]>(() => (payload.value?.alerts as BiRow[]) ?? [])
 <template>
   <AdminLayout>
     <div class="space-y-4 md:space-y-6">
-      <PageBreadcrumb page-title="Pendapatan · BI V2" />
+      <PageBreadcrumb page-title="Pemasukan" />
       <div class="flex flex-col gap-4 rounded-2xl border border-gray-200 bg-white px-5 py-5 lg:flex-row lg:items-center lg:justify-between lg:px-6 dark:border-gray-800 dark:bg-white/3">
         <div>
-          <h1 class="text-lg font-semibold text-gray-800 dark:text-white/90">Pendapatan</h1>
+          <h1 class="text-lg font-semibold text-gray-800 dark:text-white/90">Pemasukan</h1>
           <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Pendapatan jasa berbasis revenue recognition, refund dibayar, pendapatan bersih, DP, dan piutang.</p>
         </div>
         <BiPeriodFilter :busy="loading" @refresh="load(true)" />
@@ -41,7 +41,7 @@ const alerts = computed<BiRow[]>(() => (payload.value?.alerts as BiRow[]) ?? [])
       <div v-if="alerts.length" class="space-y-2">
         <div v-for="(a,i) in alerts" :key="i" class="rounded-lg border px-4 py-3 text-sm" :class="a.severity==='warning' ? 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-400' : 'border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-500/20 dark:bg-blue-500/10 dark:text-blue-400'">{{ a.message }}</div>
       </div>
-      <BiPanel title="Ringkasan Pendapatan">
+      <BiPanel title="Ringkasan Pemasukan">
         <BiStatePanel v-if="!payload && (loading || error)" :loading="loading" :error="error" @retry="load(true)" />
         <BiMetricGrid v-else :metrics="metrics" :loading="loading" />
       </BiPanel>

@@ -68,6 +68,7 @@ class ExpenseController extends V2Controller
     public function history(Pengeluaran $expense): JsonResponse
     {
         $histories = $expense->statusHistories()->latest('occurred_at')->get();
+        /** @var \Illuminate\Database\Eloquent\Collection<int, BiAuditTrail> $audits */
         $audits = BiAuditTrail::query()
             ->where('entity_type', 'pengeluaran')
             ->where('entity_id', $expense->getKey())

@@ -7,12 +7,14 @@ import PaymentHistoryList from '@/components/main/payments/PaymentHistoryList.vu
 import RecordPaymentDialog from '@/components/main/payments/RecordPaymentDialog.vue'
 import CreateDeliveryDialog from '@/components/main/orders/CreateDeliveryDialog.vue'
 import DeleteOrderDialog from '@/components/main/orders/DeleteOrderDialog.vue'
+import OrderInvoiceDialog from '@/components/main/orders/OrderInvoiceDialog.vue'
 import UpdateOrderStatusDialog from '@/components/main/orders/UpdateOrderStatusDialog.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   ArrowLeftIcon,
   CallIcon,
+  DocIcon,
   DollarIcon,
   LoaderCircleIcon,
   PencilIcon,
@@ -43,6 +45,7 @@ const statusOpen = ref(false)
 const deleteOpen = ref(false)
 const paymentOpen = ref(false)
 const deliveryOpen = ref(false)
+const invoiceOpen = ref(false)
 
 const orderId = computed(() => Number(route.params.id))
 
@@ -142,6 +145,10 @@ const printOrder = async () => {
   }
 }
 
+const openInvoice = (): void => {
+  invoiceOpen.value = true
+}
+
 const handleDeliveryCreated = async (message: string) => {
   successMessage.value = message
   await load()
@@ -213,6 +220,10 @@ const handleDeliveryCreated = async (message: string) => {
               <Button variant="outline" size="sm" @click="printOrder">
                 <PrinterIcon class="size-4" />
                 Cetak struk
+              </Button>
+              <Button variant="outline" size="sm" @click="openInvoice">
+                <DocIcon class="size-4" />
+                Cetak Invoice
               </Button>
               <Button v-if="customerWaLink" as-child variant="outline" size="sm">
                 <a :href="customerWaLink" target="_blank" rel="noopener">
@@ -470,6 +481,8 @@ const handleDeliveryCreated = async (message: string) => {
       :order="order"
       @created="handleDeliveryCreated"
     />
+
+    <OrderInvoiceDialog v-model:open="invoiceOpen" :order="order" />
 
     <RecordPaymentDialog
       v-model:open="paymentOpen"

@@ -13,12 +13,15 @@ use App\Models\Pesanan;
 use App\Models\ProsesLaundry;
 use App\Models\V2\Refund;
 use App\Services\Order\OrderStatusFlow;
+use App\Services\OrderInvoiceImage;
 use App\Services\OrderReceiptImage;
 use App\Services\WahaService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -41,6 +44,10 @@ class OrderController extends Controller
      * estimasi_min_jam). Estimasi dihitung dari tanggal masuk, sehingga
      * nilai yang disimpan di database selalu konsisten dengan preview
      * yang ditampilkan di form.
+     *
+    * @param  \Illuminate\Support\Collection<int|string, Layanan>  $layanans
+     * @param  array<int, array<string, mixed>>|\Illuminate\Support\Collection<int, \App\Models\DetailPesanan>  $details
+        * @param  Carbon  $tanggalMasuk
      */
     private function hitungEstimasiSelesai($layanans, $details, $tanggalMasuk): ?Carbon
     {
@@ -171,6 +178,60 @@ class OrderController extends Controller
     }
 
     /**
+     * Invoice pesanan sebagai PNG. QR berisi URL tracking publik, bukan tautan
+     * teks seperti pada pesan WhatsApp.
+     */
+    public function invoice(Pesanan $order, OrderInvoiceImage $invoice)
+    {
+        return response($invoice->generate($order), 200)
+            ->header('Content-Type', 'image/png')
+            ->header('Content-Disposition', 'inline; filename="invoice-' . $order->kode_pesanan . '.png"');
+    }
+
+    /**
+     * Kirim invoice melalui WAHA memakai service yang sama dengan notifikasi
+     * otomatis. Kunci singkat mencegah pengiriman ganda akibat klik berulang.
+     */
+    public function sendInvoiceWhatsapp(Pesanan $order, WahaService $waha)
+    {
+        $lockKey = 'invoice-wa-send:' . $order->id_pesanan;
+
+        // Cegah request ganda/double-click, tapi tetap izinkan kirim ulang
+        // setelah jeda singkat.
+        if (!Cache::add($lockKey, true, now()->addSeconds(5))) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Invoice baru saja dikirim atau sedang diproses. Tunggu beberapa saat sebelum mengirim ulang.',
+            ], 429);
+        }
+
+        $sent = false;
+
+        try {
+            $sent = $waha->sendOrderInvoice($order);
+        } catch (\Throwable $exception) {
+            Log::error('Gagal mengirim invoice melalui WAHA.', [
+                'kode_pesanan' => $order->kode_pesanan,
+                'error' => $exception->getMessage(),
+            ]);
+        }
+
+        if (!$sent) {
+            Cache::forget($lockKey);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Invoice gagal dikirim melalui WhatsApp. Periksa koneksi atau konfigurasi WAHA.',
+            ], 502);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Invoice berhasil dikirim ke WhatsApp pelanggan.',
+        ]);
+    }
+
+    /**
      * Buat tugas pengantaran dari pesanan yang sudah siap diambil.
      *
      * Tugas dibuat tanpa kurir agar tampil sebagai "menunggu kurir" dan
@@ -272,6 +333,7 @@ class OrderController extends Controller
             ->unique()
             ->values();
 
+        /** @var \Illuminate\Support\Collection<int|string, Layanan> $layanans */
         $layanans = Layanan::with('waktuLayanan')
             ->whereIn('id_layanan', $layananIds)
             ->where('is_active', true)
@@ -365,6 +427,32 @@ class OrderController extends Controller
                     ? 'pelunasan'
                     : 'dp';
 
+                // P1: pembayaran yang berhasil WAJIB mengisi amount_applied,
+                // amount_received, change_amount, status, sumber agar
+                // RefundService::capFor (basis amount_applied) benar.
+                // Selaras dengan V1 PaymentController & V2 PaymentAttemptService;
+                // tidak mengubah aturan jumlah_bayar/jenis/status/total.
+                $orderTotal = round((float) ($subtotal - $diskon), 2);
+                $alreadyApplied = (float) $order->pembayaran()
+                    ->where('status_pembayaran', 'berhasil')
+                    ->sum('amount_applied');
+                $outstanding = max(0.0, round($orderTotal - $alreadyApplied, 2));
+
+                $jumlahBayar = (float) $validated['jumlah_bayar'];
+                $isCash = ($metode?->kode ?? null) === 'tunai';
+
+                // Hanya pembayaran berhasil yang mengalokasi dana; amount_applied
+                // tidak pernah melebihi outstanding. Pembayaran menunggu -> 0.
+                if ($statusPembayaran === 'berhasil') {
+                    $amountApplied = min($jumlahBayar, $outstanding);
+                    $amountReceived = $jumlahBayar;
+                    $changeAmount = $isCash ? max(0.0, $jumlahBayar - $amountApplied) : 0.0;
+                } else {
+                    $amountApplied = 0.0;
+                    $amountReceived = 0.0;
+                    $changeAmount = 0.0;
+                }
+
                 $order->pembayaran()->create([
                     'id_metode_pembayaran' => $validated['id_metode_pembayaran'],
                     'id_user' => Auth::id(),
@@ -373,6 +461,11 @@ class OrderController extends Controller
                     'jenis_pembayaran' => $jenisPembayaran,
                     'status_pembayaran' => $statusPembayaran,
                     'tanggal_pembayaran' => now(),
+                    'amount_received' => $amountReceived,
+                    'amount_applied' => $amountApplied,
+                    'change_amount' => $changeAmount,
+                    'sumber' => 'v1',
+                    'is_latest_attempt' => true,
                     'catatan' => 'Pembayaran via ' . ($metode?->nama_metode ?? '-')
                         . ' atas pesanan ' . $order->kode_pesanan,
                 ]);
