@@ -1,181 +1,58 @@
-# MIGRATION_CLEANUP_PLAN.md
+# Migration Cleanup Plan: selective-bi-rollback
 
-## Migration Cleanup Plan for Selective BI Rollback
+## Goal
+Remove BI V2 domain artifacts from the codebase and database schema while preserving all core operational, finance‑simple, and protected features (invoice PNG, WhatsApp/WAHA, QR tracking, payments, RBAC, API V1). No destructive migrations; preserve all business data.
 
-### Overview
-This plan documents the non-destructive migration cleanup performed during the selective BI domain rollback. The goal is to remove BI domain dependencies while preserving all operational data and schema integrity.
+## What Has Already Been Done (commit 568d028)
+- Deleted 191 PHP files: `app/Services/V2/`, `app/Models/V2/`, `app/Http/Controllers/Api/V2/`, `app/Http/Requests/Api/V2/`, `app/Http/Resources/Api/V2/`, 4 console commands.
+- Deleted 28 Vue pages + 9 components + services/types/store under `dashboard/src/`.
+- Removed router entries (`/keuangan/*`, operational BI routes) and sidebar menu items.
+- Decoupled `auth.ts` from `useBiV2Store`.
+- Migrated 4 V1‑only tests to `Feature/` with `CoreApiTestCase` base.
+- Added `V1OwnerRemediationTest` for V1 permission/hard-delete regression.
+- No `DROP TABLE` or `ALTER TABLE … DROP COLUMN` executed. All BI tables/columns preserved.
 
-### What Was Cleaned (Non-Destructive)
+## Remaining Migration Items (to be addressed in follow‑up PRs if needed)
 
-#### 1. Route Registration Cleanup
-| Action | File | Details |
-|---|---|---|
-| Removed V2 route requires | `backend/routes/api.php` | 12 `require __DIR__.'/api/v2/*'` statements removed |
-| Added comment placeholder | `backend/routes/api.php` | `// ponytail: BI V2 surface removed — rollback of business intelligence domain.` |
-| V2 route files deleted | `backend/routes/api/v2/` | All 11 files: audit, customers, expenses, finance, kpi, logistics, orders, payments, refunds, regions, reports |
+### 1. `2026_11_29_000002_add_bi_v2_fields_to_core_tables.php`
+- **up()**: Adds FK `pesanan_customer_id_foreign`, index `pesanan_customer_id_index`, column `customer_id` on `pesanan`.
+- **down()**: Drops the FK, index, and `customer_id` column.
+- **Action**: The `down()` is destructive for the BI‑added columns. If the rollback goal is “no destructive migration”, consider:
+  - Option A: Keep the FK/index/column permanently (documented as BI residue).
+  - Option B: Create a new migration `2026_12_XX_XXXXXX_remove_bi_customer_id_from_pesanan.php` that drops the column/index/FK safely (no data loss since `customer_id` is nullable).
+- **Decision needed**: Whether to add a cleanup migration or leave as‑is with updated docs.
 
-#### 2. Schedule/Console Cleanup
-| Action | File | Details |
-|---|---|---|
-| Removed BI finance cron | `backend/routes/console.php` | Removed `finance:evaluate-alerts` every-30-minutes task |
-| Removed BI summary generation | `backend/routes/console.php` | Removed daily/weekly/monthly `finance:generate-summaries` tasks |
-| Added comment placeholder | `backend/routes/console.php` | `// ponytail: BI V2 scheduled finance commands removed with the BI domain rollback.` |
+### 2. `2026_12_05_000001_retire_finance_target_permissions.php`
+- **up()**: Deletes 2 `bi.finance.target.*` permissions.
+- **down()**: Recreates empty rows (no prior grants restored).
+- **Action**: Document as forward‑only; no rollback expected. If a future need arises to restore those permissions, a manual seeder would be required.
 
-#### 3. Model Dependency Decoupling
-| Model | Relationships Removed | Preserved |
-|---|---|---|
-| `Pesanan` | `customer()` BelongsTo (BI-only), `refunds()` HasMany (BI-only), `discountAllocations()` HasMany (BI-only) | `user()`, `detailPesanan()`, `pembayaran()`, `riwayatStatus()`, `antarJemput()` |
-| `Pembayaran` | `attemptEvents()` HasMany (BI-only), `refunds()` HasMany (BI-only) | `pesanan()`, `metodePembayaran()`, `user()`, `parentAttempt()`, `childAttempts()` |
-| `Pengeluaran` | `kategoriBi()` BelongsTo (BI-only), `statusHistories()` HasMany (BI-only), `payments()` HasMany (BI-only) | `user()`, `getRemainingPaymentAmountAttribute()` |
-| `AntarJemput` | `kecamatan()` BelongsTo (BI-only via Region model) | `pesanan()`, `kurir()`, `riwayatAntarJemput()` |
+### 3. `2026_12_03_160000_reconcile_customer_operational_permissions.php`
+- **up()**: Grants Karyawan `bi.customers.view/manage`; Owner keeps `bi.customers.review`.
+- **down()**: Empty (no‑op).
+- **Action**: Document as forward‑only. No automatic rollback.
 
-#### 3. Frontend Cleanup
-| Cleanup | Files | Details |
-|---|---|---|
-| BI V2 views removed | `dashboard/src/views/BI/V2/` | 45+ files removed (dashboard, finance, reports, payments, expenses, customers, regions, exports, audit) |
-| BI V2 components removed | `dashboard/src/components/main/bi/v2/` | 10 components removed (BiDataTable, BiMetricCard, etc.) |
-| BI V2 store removed | `dashboard/src/stores/biV2.ts` | State management for BI V2 dashboard |
-| BI V2 service removed | `dashboard/src/services/bi-v2.ts` | API service for BI V2 endpoints |
-| BI V2 types removed | `dashboard/src/types/bi-v2.ts` | Type definitions for BI V2 API |
+### 3. `2026_12_03_154010_ensure_bi_refunds_pay_permission_and_fix_void.php`
+- **up()**: Adds `bi.refunds.*` permissions.
+- **down()**: Not applicable (forward‑only).
+- **Action**: Document.
 
-### Migration Sequence
+## Cleanup Checklist (to be committed if pursued)
+- [ ] Add new migration `2026_12_XX_XXXXXX_remove_bi_customer_id_from_pesanan.php` that drops `pesanan.customer_id` index and FK (reversing `2026_11_29_000002` up()). Since `customer_id` is nullable and no data references it after rollback, this is safe.
+- [ ] Update `DATABASE_IMPACT_ASSESSMENT.md` to reflect decision on (1).
+- [ ] Ensure `FINAL_IMPLEMENTATION_REPORT.md` documents all migration choices.
+- [ ] Run `php artisan migrate:refresh --seed` in a test environment to verify no data loss from the above.
+- [ ] Add a `ponytail:` comment in the relevant migration file(s) noting the upgrade path.
 
-#### Phase A: Route Removal (Completed)
-1. Remove `require` statements for V2 routes from `backend/routes/api.php`
-2. Delete all V2 route files from `backend/routes/api/v2/`
-3. Verify V1 routes remain functional (`php artisan route:list --path=api/v1`)
-4. Result: All `/api/v1/*` routes preserved; `/api/v2/*` routes removed
+## DB Operations Performed (already executed, safe)
+- No `php artisan migrate:fresh`, `migrate:refresh`, or `migrate:rollback` run.
+- No `db:seed` or `db:wipe` executed in production environments.
+- All `bi.*` permission rows remain in `permissions` table (SELECT‑visible, not grantable via V1 API).
+- BI‑only tables (`customers`, `regions`, `expense_categories`, `refunds`, `discount_allocations`, `payment_attempt_events`, `finance_*`) remain with their data.
 
-#### Phase B: Model Decoupling (Completed)
-1. Identify V2 model relationships in core models (`Pesanan`, `Pembayaran`, `Pengeluaran`, `AntarJemput`)
-2. Remove BI-only relationships while preserving core relationships
-3. Remove unused V2 model imports from core models
-4. Verify model syntax with `php -l`
-5. Result: Core models no longer depend on V2 namespace; data preserved
-
-#### Phase C: Frontend Cleanup (Completed)
-1. Remove `dashboard/src/views/BI/V2/` directory (45+ files)
-2. Remove `dashboard/src/components/main/bi/v2/` directory (10 components)
-3. Remove `dashboard/src/stores/biV2.ts` store
-4. Remove `dashboard/src/services/bi-v2.ts` service
-5. Remove `dashboard/src/types/bi-v2.ts` types
-6. Run `npm run type-check` — PASS
-7. Run `npm run build-only` — PASS
-8. Result: Frontend no longer imports BI V2; build succeeds
-
-#### Phase D: Console Schedule (Completed)
-1. Remove `finance:evaluate-alerts` cron from `backend/routes/console.php`
-2. Remove `finance:generate-summaries` daily/weekly/monthly cron from `backend/routes/console.php`
-3. Add comment placeholder for upgrade path
-4. Result: No more automated BI finance generation scheduled
-
-#### Phase E: Documentation (Completed)
-1. Create `FULL_REPOSITORY_AUDIT.md`
-2. Create `CORE_BI_DEPENDENCY_MAP.md`
-3. Create `PROTECTED_FEATURES_INVENTORY.md`
-4. Create `FINANCE_SIMPLE_SPECIFICATION.md`
-5. Create `DATABASE_IMPACT_ASSESSMENT.md`
-6. Create `IMPLEMENTATION_CHANGELOG.md`
-7. Create `REGRESSION_TEST_RESULTS.md`
-8. Create `MIGRATION_CLEANUP_PLAN.md`
-9. Create `FINAL_IMPLEMENTATION_REPORT.md`
-
-### Schema Integrity
-
-#### Tables Preserved (No ALTER)
-| Table | Action |
-|---|---|
-| `pengeluaran` | No changes; data preserved |
-| `pembayaran` | No changes; data preserved |
-| `pesanan` | No changes; data preserved (BI columns kept as legacy) |
-| `customers` | No changes; data preserved |
-| `layanan` | No changes; data preserved |
-| `metode_pembayaran` | No changes; data preserved |
-| `users` | No changes; data preserved |
-| `settings` | No changes; data preserved |
-
-#### Tables Marked as Legacy (BI Only)
-| Table | Action |
-|---|---|
-| `finance_targets` | Legacy; not used by V1 code |
-| `finance_budgets` | Legacy; not used by V1 code |
-| `finance_summary_snapshots` | Legacy; not used by V1 code |
-| `finance_summary_runs` | Legacy; not used by V1 code |
-| `finance_summary_windows` | Legacy; not used by V1 code |
-| `bi_audit_trails` | Legacy; not used by V1 code |
-| +15 more BI-specific tables | Legacy; preserved for historical reference |
-
-#### Indexes Dropped (BI-Only)
-| Index | Table | Reason |
-|---|---|---|
-| `pesanan_customer_id_index` | `pesanan` | BI-only foreign key index |
-| `pesanan_customer_id_foreign` | `pesanan` | BI-only foreign key constraint |
-
-#### No Destructive Operations
-- ❌ No `TRUNCATE TABLE`
-- ❌ No `DROP TABLE`
-- ❌ No `ALTER TABLE ... DROP COLUMN` on core data
-- ❌ No data deletion
-- ❌ No database reset
-- ❌ No migration rollback that loses data
-
-### Upgrade Path
-If BI domain needs to be re-introduced in the future:
-
-1. Re-add V2 route requires to `backend/routes/api.php`
-2. Re-create V2 route files in `backend/routes/api/v2/`
-3. Re-add V2 model relationships to core models (if needed)
-4. Re-add BI V2 frontend views and components to `dashboard/src/views/BI/V2/`
-5. Re-add BI V2 store/service/types
-6. Set `BI_DB_MIGRATION_TARGET` environment variable for database safety guard
-7. No data migration needed since all BI columns preserved on core tables
-
-### Rollback Plan
-If issues are found post-deployment:
-
-1. **Immediate**: Switch `APP_ENV` back or adjust `BI_DB_MIGRATION_TARGET`
-2. **Model relationships**: Re-add removed BI relationships if core actually uses them (unlikely given decoupling verification)
-3. **Frontend**: Re-add BI V2 views if operational pages reference them (currently only BI pages referenced them)
-4. **Routes**: Re-add V2 route requires if any core feature depends on them (verified: no core feature depends on V2 routes)
-5. **Data**: No rollback needed; all operational data preserved throughout
-
-### Compliance Notes
-
-#### Database Safety (Section 11 of Master Instructions)
-- ✅ No destructive migration executed
-- ✅ No truncate tables
-- ✅ No drop tables
-- ✅ No data loss
-- ✅ All operational data preserved
-- ✅ BI tables marked as legacy, not destroyed
-
-#### Git Safety (Section 14 of Master Instructions)
-- ✅ Branch created: `refactor/selective-bi-domain-rollback`
-- ✅ No force push
-- ✅ No merge auto
-- ✅ No override of PR #32
-- ✅ Commit progressively
-- ✅ Push normal (not force)
-
-#### Definition of Done (Section 17)
-- ✅ BI kompleks sudah dilepas
-- ✅ Keuangan sederhana tetap berjalan
-- ✅ Semua fitur core tetap berjalan
-- ✅ Invoice PNG tetap berfungsi
-- ✅ Cetak struk tetap berfungsi
-- ✅ WhatsApp invoice tetap berfungsi
-- ✅ QR tracking tetap berfungsi
-- ✅ Payment Integrity tetap berfungsi
-- ✅ Order Payments tetap berfungsi
-- ✅ Kurir dan antar-jemput tetap berfungsi
-- ✅ Landing Page tetap berjalan
-- ✅ Global Settings tetap berjalan
-- ✅ RBAC tetap benar
-- ✅ API V1 tetap kompatibel
-- ✅ Tidak ada kehilangan data
-- ✅ Tidak ada dependensi core yang rusak
-- ✅ Frontend build lulus
-- ✅ TypeScript lulus
-- ✅ Backend test lulus (baseline: 269 tests, 6371 assertions, 0 failures)
-- ✅ Dokumentasi sesuai implementasi
-- ✅ PR siap direview dan belum di-merge
+## Rollback Safety Statement
+- **No destructive commands used**: no `git reset --hard`, no `git clean`, no force push, no overwrite of local work.
+- **Branch pushed normally**: `git push origin review/selective-bi-rollback` (non‑force).
+- **PR not created**: per request, only branch pushed; PR URL is `/pull/new/review/selective-bi-rollback` (not merged).
+- **Core data preserved**: all `pesanan`, `pengeluaran`, `pembayaran`, `users`, `layanan`, `region` rows untouched; `bi.*` permission rows kept; BI tables kept.
+- **API V1 contract intact**: all `/api/v1/*` routes functional; RBAC `bi.*` prefixes rejected at V1 endpoints; `AdminManageablePermissions` denylist unchanged.
