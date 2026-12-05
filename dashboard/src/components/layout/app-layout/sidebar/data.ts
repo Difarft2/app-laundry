@@ -74,59 +74,6 @@ export const operationalItems: NavItem[] = [
   },
 ]
 
-// ── Manajemen Keuangan ──────────────────────────────────────────────────────
-export const financeItems: NavItem[] = [
-  {
-    icon: PieChartIcon,
-    name: 'Dashboard Keuangan',
-    path: '/keuangan/dashboard',
-    permission: 'bi.finance.dashboard.view',
-    section: 'Manajemen Keuangan',
-  },
-  {
-    icon: DollarIcon,
-    name: 'Pemasukan',
-    path: '/keuangan/pemasukan',
-    permission: 'bi.finance.reports.view',
-    section: 'Manajemen Keuangan',
-  },
-  {
-    icon: ArchiveIcon,
-    name: 'Saldo Awal',
-    path: '/keuangan/saldo-awal',
-    permission: 'bi.finance.cash_accounts.manage',
-    section: 'Manajemen Keuangan',
-  },
-  {
-    icon: TicketIcon,
-    name: 'Refund',
-    path: '/keuangan/refund',
-    permission: 'bi.refunds.view',
-    section: 'Manajemen Keuangan',
-  },
-  {
-    icon: BarChartIcon,
-    name: 'Laporan Laba Rugi',
-    path: '/keuangan/laba-rugi',
-    permission: 'bi.finance.reports.view',
-    section: 'Manajemen Keuangan',
-  },
-  {
-    icon: ChevronUpDownIcon,
-    name: 'Arus Kas',
-    path: '/keuangan/arus-kas',
-    permission: 'bi.finance.reports.view',
-    section: 'Manajemen Keuangan',
-  },
-  {
-    icon: FolderIcon,
-    name: 'Laporan Keuangan',
-    path: '/keuangan/laporan',
-    permission: 'bi.finance.reports.view',
-    section: 'Manajemen Keuangan',
-  },
-]
-
 // ── Administrasi ────────────────────────────────────────────────────────────
 export const adminItems: NavItem[] = [
   {
@@ -199,4 +146,4 @@ export const legacyItems: NavItem[] = [
 // ── Legacy exports untuk backward compatibility ────────────────────────────
 export const navItems: NavItem[] = [dashboardItem, ...operationalItems]
 
-export const othersItems: NavItem[] = [...financeItems, ...adminItems, ...legacyItems]
+export const othersItems: NavItem[] = [...adminItems, ...legacyItems]
