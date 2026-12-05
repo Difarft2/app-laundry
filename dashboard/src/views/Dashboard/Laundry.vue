@@ -356,6 +356,16 @@ const reviewLandingRequest = async (id: number, action: 'verify' | 'reject'): Pr
 
       <!-- Karyawan: fokus operasional pesanan dan proses laundry. -->
       <template v-else-if="isKaryawan">
+        <LandingDeliveryRequests
+          v-if="canVerifyDelivery && landingRequests.length > 0"
+          :requests="landingRequests"
+          :loading="dashboard.loading"
+          :error="dashboard.error"
+          :busy-id="reviewBusy"
+          @verify="reviewLandingRequest($event, 'verify')"
+          @reject="reviewLandingRequest($event, 'reject')"
+        />
+
         <div class="grid grid-cols-12 gap-4 md:gap-6">
           <div v-if="canViewLaundry" class="col-span-12 xl:col-span-8">
             <LaundryQueue
@@ -376,16 +386,6 @@ const reviewLandingRequest = async (id: number, action: 'verify' | 'reject'): Pr
             />
           </div>
         </div>
-
-        <LandingDeliveryRequests
-          v-if="canVerifyDelivery"
-          :requests="landingRequests"
-          :loading="dashboard.loading"
-          :error="dashboard.error"
-          :busy-id="reviewBusy"
-          @verify="reviewLandingRequest($event, 'verify')"
-          @reject="reviewLandingRequest($event, 'reject')"
-        />
 
         <RecentOrders
           v-if="canViewOrders"

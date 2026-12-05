@@ -312,8 +312,137 @@ onBeforeUnmount(() => {
           <button type="button" class="ms-2 font-medium underline" @click="load()">Coba lagi</button>
         </div>
 
+        <!-- Kartu mobile -->
+        <div class="space-y-3 px-4 pb-4 md:hidden">
+          <p
+            v-if="loading && tasks.length === 0"
+            class="flex items-center justify-center gap-2 py-12 text-sm text-gray-500 dark:text-gray-400"
+          >
+            <LoaderCircleIcon class="size-5 animate-spin" />
+            Memuat data tugas...
+          </p>
+
+          <div
+            v-else-if="tasks.length === 0"
+            class="py-12 text-center"
+          >
+            <span
+              class="mx-auto mb-3 flex size-12 items-center justify-center rounded-full bg-gray-100 text-gray-400 dark:bg-white/5 dark:text-gray-500"
+            >
+              <InboxIcon class="size-6" />
+            </span>
+            <p class="text-sm font-medium text-gray-700 dark:text-gray-300">
+              Belum ada tugas antar-jemput.
+            </p>
+            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+              {{
+                canAssign
+                  ? 'Buat tugas penjemputan atau pengantaran baru.'
+                  : 'Belum ada tugas yang ditugaskan kepada Anda.'
+              }}
+            </p>
+          </div>
+
+          <article
+            v-for="task in tasks"
+            v-else
+            :key="task.id_antar_jemput"
+            class="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/3"
+          >
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <RouterLink
+                  :to="`/pickup-delivery/${task.id_antar_jemput}`"
+                  class="text-sm font-semibold text-gray-800 hover:text-brand-500 dark:text-white/90 dark:hover:text-brand-400"
+                >
+                  {{ task.pesanan?.kode_pesanan ?? `Tugas #${task.id_antar_jemput}` }}
+                </RouterLink>
+                <p class="mt-1 text-sm text-gray-800 dark:text-white/90">{{ customerName(task) }}</p>
+                <a
+                  v-if="customerPhone(task) !== '—'"
+                  :href="`tel:${customerPhone(task)}`"
+                  class="mt-0.5 inline-block text-xs text-gray-500 dark:text-gray-400"
+                >
+                  {{ customerPhone(task) }}
+                </a>
+              </div>
+              <div class="flex shrink-0 flex-col items-end gap-1">
+                <Badge :color="deliveryStatusMeta[task.status_antar_jemput].color" size="sm">
+                  {{ deliveryStatusMeta[task.status_antar_jemput].label }}
+                </Badge>
+                <Badge :color="task.jenis_antar_jemput === 'penjemputan' ? 'info' : 'warning'" size="sm">
+                  {{ task.jenis_antar_jemput === 'penjemputan' ? 'Penjemputan' : 'Pengantaran' }}
+                </Badge>
+              </div>
+            </div>
+
+            <dl class="mt-3 space-y-1.5 text-xs">
+              <div class="flex gap-2">
+                <dt class="w-16 shrink-0 text-gray-500 dark:text-gray-400">Alamat</dt>
+                <dd class="min-w-0 text-gray-800 dark:text-white/90">{{ task.alamat_tujuan }}</dd>
+              </div>
+              <div class="flex gap-2">
+                <dt class="w-16 shrink-0 text-gray-500 dark:text-gray-400">Jadwal</dt>
+                <dd class="text-gray-800 dark:text-white/90">{{ formatDateTime(task.jadwal) }}</dd>
+              </div>
+              <div class="flex gap-2">
+                <dt class="w-16 shrink-0 text-gray-500 dark:text-gray-400">Kurir</dt>
+                <dd class="text-gray-800 dark:text-white/90">
+                  {{ task.kurir ? task.kurir.name : 'Belum ditugaskan' }}
+                </dd>
+              </div>
+            </dl>
+
+            <div class="mt-4 flex flex-wrap gap-2">
+              <Button
+                v-if="canAssign && ['menunggu', 'ditugaskan'].includes(task.status_antar_jemput)"
+                variant="outline"
+                size="sm"
+                class="flex-1"
+                @click="openAssign(task)"
+              >
+                {{ task.kurir ? 'Ganti kurir' : 'Tugaskan kurir' }}
+              </Button>
+
+              <Button
+                v-if="canAccept && task.status_antar_jemput === 'menunggu' && (!task.kurir || isAssignedToMe(task))"
+                size="sm"
+                class="flex-1"
+                @click="acceptTask(task)"
+              >
+                <CheckIcon class="size-4" />
+                Terima tugas
+              </Button>
+
+              <Button
+                v-if="canUpdateStatus && isAssignedToMe(task) && !['selesai', 'gagal'].includes(task.status_antar_jemput)"
+                size="sm"
+                class="flex-1"
+                @click="openStatus(task)"
+              >
+                Perbarui status
+              </Button>
+
+              <a
+                v-if="customerWaLink(task)"
+                :href="customerWaLink(task) ?? '#'"
+                target="_blank"
+                rel="noopener"
+                class="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-gray-200 px-3 text-sm font-medium text-green-600 dark:border-gray-700 dark:text-green-400"
+              >
+                <CallIcon class="size-4" />
+                WA
+              </a>
+
+              <Button variant="outline" size="sm" class="flex-1" as-child>
+                <RouterLink :to="`/pickup-delivery/${task.id_antar_jemput}`">Detail</RouterLink>
+              </Button>
+            </div>
+          </article>
+        </div>
+
         <!-- Table -->
-        <div class="max-w-full overflow-x-auto">
+        <div class="hidden max-w-full overflow-x-auto md:block">
           <div class="min-w-225">
             <table class="w-full">
               <thead class="border-y border-gray-100 bg-gray-50 dark:border-gray-800 dark:bg-gray-900">

@@ -69,7 +69,7 @@ const stepIndex = (status: LaundryStatus): number => {
     </div>
 
     <div class="mt-4 divide-y divide-gray-100 dark:divide-gray-800">
-      <div v-for="item in props.items" :key="item.id" class="py-4 first:pt-1">
+      <div v-for="item in props.items.slice(0, 5)" :key="item.id" class="py-4 first:pt-1">
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-2">
@@ -93,11 +93,11 @@ const stepIndex = (status: LaundryStatus): number => {
           </div>
 
           <span class="shrink-0 text-xs text-gray-400 dark:text-gray-500">
-            {{ stepIndex(item.status) + 1 }}/4 tahap
+            {{ stepIndex(item.status) + 1 }}/{{ steps.length }} tahap
           </span>
         </div>
 
-        <div class="mt-3 grid grid-cols-4 gap-1.5">
+        <div class="mt-3 grid grid-cols-3 gap-1.5">
           <div v-for="(step, index) in steps" :key="step">
             <div
               :class="

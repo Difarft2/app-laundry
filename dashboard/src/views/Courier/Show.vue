@@ -159,22 +159,22 @@ const acceptTask = async () => {
               </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2">
-              <Button v-if="customerWaLink(task)" as-child variant="outline" size="sm">
+            <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+              <Button v-if="customerWaLink(task)" as-child variant="outline" size="sm" class="flex-1 sm:flex-none">
                 <a :href="customerWaLink(task) ?? '#'" target="_blank" rel="noopener">
                   <CallIcon class="size-4" />
                   WhatsApp pelanggan
                 </a>
               </Button>
-              <Button v-if="canAcceptNow" size="sm" @click="acceptTask">
+              <Button v-if="canAcceptNow" size="sm" class="flex-1 sm:flex-none" @click="acceptTask">
                 <CheckIcon class="size-4" />
                 Terima tugas
               </Button>
-              <Button v-if="canAssignNow" variant="outline" size="sm" @click="assignOpen = true">
+              <Button v-if="canAssignNow" variant="outline" size="sm" class="flex-1 sm:flex-none" @click="assignOpen = true">
                 <PencilIcon class="size-4" />
                 {{ task.kurir ? 'Ganti kurir' : 'Tugaskan kurir' }}
               </Button>
-              <Button v-if="canUpdateStatus && isAssignedToMe" variant="outline" size="sm" @click="statusOpen = true">
+              <Button v-if="canUpdateStatus && isAssignedToMe" size="sm" class="flex-1 sm:flex-none" @click="statusOpen = true">
                 <PencilIcon class="size-4" />
                 Perbarui status
               </Button>
