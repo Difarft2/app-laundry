@@ -2,8 +2,6 @@
 
 namespace App\Models;
 
-use App\Models\V2\PaymentAttemptEvent;
-use App\Models\V2\Refund;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -106,15 +104,5 @@ class Pembayaran extends Model
     public function childAttempts(): HasMany
     {
         return $this->hasMany(self::class, 'parent_attempt_id', 'id_pembayaran');
-    }
-
-    public function attemptEvents(): HasMany
-    {
-        return $this->hasMany(PaymentAttemptEvent::class, 'id_pembayaran', 'id_pembayaran');
-    }
-
-    public function refunds(): HasMany
-    {
-        return $this->hasMany(Refund::class, 'id_pembayaran', 'id_pembayaran');
     }
 }

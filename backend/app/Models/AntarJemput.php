@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Models\V2\Region;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -64,11 +63,6 @@ class AntarJemput extends Model
     public function kurir(): BelongsTo
     {
         return $this->belongsTo(User::class, 'id_kurir')->withTrashed();
-    }
-
-    public function kecamatan(): BelongsTo
-    {
-        return $this->belongsTo(Region::class, 'kecamatan_code', 'code');
     }
 
     public function riwayatAntarJemput(): HasMany

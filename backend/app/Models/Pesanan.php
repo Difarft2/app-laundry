@@ -2,9 +2,6 @@
 
 namespace App\Models;
 
-use App\Models\V2\Customer;
-use App\Models\V2\DiscountAllocation;
-use App\Models\V2\Refund;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -105,19 +102,5 @@ class Pesanan extends Model
             'id_pesanan'
         );
     }
-
-    public function customer(): BelongsTo
-    {
-        return $this->belongsTo(Customer::class, 'customer_id', 'id_customer');
-    }
-
-    public function refunds(): HasMany
-    {
-        return $this->hasMany(Refund::class, 'id_pesanan', 'id_pesanan');
-    }
-
-    public function discountAllocations(): HasMany
-    {
-        return $this->hasMany(DiscountAllocation::class, 'id_pesanan', 'id_pesanan');
-    }
 }
+

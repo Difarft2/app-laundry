@@ -3,7 +3,6 @@
 namespace App\Services\Demo;
 
 use App\Models\User;
-use App\Services\V2\Shared\BiClock;
 use Carbon\CarbonImmutable;
 use Database\Seeders\LayananSeeder;
 use Database\Seeders\MetodePembayaranSeeder;
@@ -1301,7 +1300,7 @@ final class DemoDatasetSeeder
 
     private function dbTime(string $jakartaDateTime): string
     {
-        return CarbonImmutable::parse($jakartaDateTime, BiClock::TIMEZONE)
+        return CarbonImmutable::parse($jakartaDateTime, 'Asia/Jakarta')
             ->setTimezone((string) config('app.timezone'))
             ->format('Y-m-d H:i:s');
     }

@@ -11,7 +11,6 @@ use App\Models\Layanan;
 use App\Models\MetodePembayaran;
 use App\Models\Pesanan;
 use App\Models\ProsesLaundry;
-use App\Models\V2\Refund;
 use App\Services\Order\OrderStatusFlow;
 use App\Services\OrderInvoiceImage;
 use App\Services\OrderReceiptImage;
@@ -682,13 +681,6 @@ class OrderController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Pesanan tidak dapat dihapus karena sudah memiliki data pembayaran.',
-            ], 422);
-        }
-
-        if (Refund::where('id_pesanan', $order->getKey())->exists()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Pesanan tidak dapat dihapus karena sudah memiliki data refund.',
             ], 422);
         }
 

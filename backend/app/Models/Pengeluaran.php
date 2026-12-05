@@ -2,9 +2,6 @@
 
 namespace App\Models;
 
-use App\Models\V2\ExpenseCategory;
-use App\Models\V2\ExpensePayment;
-use App\Models\V2\ExpenseStatusHistory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -80,21 +77,6 @@ class Pengeluaran extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'id_user');
-    }
-
-    public function kategoriBi(): BelongsTo
-    {
-        return $this->belongsTo(ExpenseCategory::class, 'kategori_id', 'id_kategori');
-    }
-
-    public function statusHistories(): HasMany
-    {
-        return $this->hasMany(ExpenseStatusHistory::class, 'id_pengeluaran', 'id_pengeluaran');
-    }
-
-    public function payments(): HasMany
-    {
-        return $this->hasMany(ExpensePayment::class, 'id_pengeluaran', 'id_pengeluaran');
     }
 
     public function getRemainingPaymentAmountAttribute(): float

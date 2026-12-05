@@ -40,40 +40,6 @@ class OrderResource extends JsonResource
                     ->sum('jumlah_bayar')
             ),
 
-            // Refund: dasar amount_applied, tidak ubah kontrak total_terbayar.
-            'total_pembayaran_applied' => round((float) $this->pembayaran
-                ->where('status_pembayaran', 'berhasil')
-                ->where('void_at', null)
-                ->sum('amount_applied'), 2),
-            'total_refund_aktif' => round((float) $this->refunds
-                ->whereNotIn('status', ['ditolak', 'void'])
-                ->sum('nominal'), 2),
-            'sisa_nominal_refund' => round(max(0, (float) $this->pembayaran
-                ->where('status_pembayaran', 'berhasil')
-                ->where('void_at', null)
-                ->sum('amount_applied') - (float) $this->refunds
-                ->whereNotIn('status', ['ditolak', 'void'])
-                ->sum('nominal')), 2),
-            'refund_aktif' => $this->refunds
-                ->whereNotIn('status', ['ditolak', 'void'])
-                ->sortByDesc('created_at')
-                ->values()
-                ->map(fn ($refund) => [
-                    'id_refund' => $refund->id_refund,
-                    'kode_refund' => $refund->kode_refund,
-                    'id_pesanan' => $refund->id_pesanan,
-                    'id_pembayaran' => $refund->id_pembayaran,
-                    'jenis_refund' => $refund->jenis_refund,
-                    'nominal' => round((float) $refund->nominal, 2),
-                    'metode' => $refund->metode,
-                    'status' => $refund->status,
-                    'alasan' => $refund->alasan,
-                    'requested_by' => $refund->requested_by,
-                    'approved_at' => $refund->approved_at?->toDateTimeString(),
-                    'paid_at' => $refund->paid_at?->toDateTimeString(),
-                    'created_at' => $refund->created_at?->toDateTimeString(),
-                ])->all(),
-
             'catatan' => $this->catatan,
 
             'pembayaran' => $this->whenLoaded(
