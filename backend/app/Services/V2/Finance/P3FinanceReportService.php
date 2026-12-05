@@ -654,6 +654,15 @@ final class P3FinanceReportService
             $alerts[] = ['type' => 'incomplete', 'severity' => 'warning', 'message' => "{$missingCompletedAt} pesanan selesai belum memiliki completed_at kanonik; data dapat belum lengkap."];
         }
 
+        $unrecognized = Pesanan::query()
+            ->where('status_pesanan', 'selesai')
+            ->whereNull('void_at')
+            ->whereNotIn('id_pesanan', \App\Models\V2\FinanceRevenueRecognition::query()->where('status', 'posted')->select('id_pesanan'))
+            ->count();
+        if ($unrecognized > 0) {
+            $alerts[] = ['type' => 'incomplete', 'severity' => 'warning', 'message' => "{$unrecognized} pesanan selesai belum memiliki pengakuan pendapatan (revenue recognition). Jalankan backfill idempotent finance:backfill-revenue-recognitions pada environment yang sesuai."];
+        }
+
         $unreconciled = \App\Models\V2\PaymentReconciliation::query()
             ->where('status', '!=', 'seimbang')
             ->count();

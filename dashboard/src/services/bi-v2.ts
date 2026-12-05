@@ -699,9 +699,12 @@ export const biV2Api = {
     post<BiRow>(`/finance/expenses/${encoded(expenseId)}/payments`, payload),
 
   // Finance — Opening Balances (Saldo Awal)
-  // Read-only listing; create/correct via POST opening-balance endpoints.
   saldoAwalList: async (params: BiFilters = {}): Promise<unknown> =>
     get<unknown>('/finance/opening-balances', params),
+  createOpeningBalance: (cashAccountId: string | number, payload: BiRow) =>
+    post<BiRow>(`/finance/cash-accounts/${encoded(cashAccountId)}/opening-balance`, payload),
+  correctOpeningBalance: (openingBalanceId: string | number, payload: BiRow) =>
+    post<BiRow>(`/finance/opening-balances/${encoded(openingBalanceId)}/correct`, payload),
 
   // Finance P4 — Budgets
   financeP4Budgets: async (params: BiFilters = {}): Promise<BiPaged<BiRow>> =>

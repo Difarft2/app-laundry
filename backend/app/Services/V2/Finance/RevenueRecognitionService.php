@@ -42,7 +42,8 @@ final class RevenueRecognitionService
                 return $existing;
             }
 
-            $recognizedAt = $order->completed_at ?? $order->tanggal_selesai ?? $this->clock->now();
+            // Gunakan tanggal existing order; jangan mengarang timestamp baru untuk data historis.
+            $recognizedAt = $order->completed_at ?? $order->tanggal_selesai ?? $order->updated_at ?? $order->created_at ?? $this->clock->now();
             $periodDate = $recognizedAt->copy()->timezone('Asia/Jakarta')->toDateString();
             $gross = $this->numbers->money($order->subtotal ?? 0);
             $discount = $this->numbers->money($order->diskon ?? 0);
