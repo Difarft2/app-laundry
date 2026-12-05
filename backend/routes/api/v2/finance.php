@@ -54,7 +54,7 @@ Route::prefix('v2/finance')->middleware('auth:sanctum')->group(function (): void
     Route::prefix('p3')->middleware('permission:bi.finance.dashboard.view|bi.finance.reports.view|bi.finance.transactions.view')->group(function (): void {
         Route::get('/dashboard', [FinanceReportController::class, 'dashboard']);
         Route::get('/revenue', [FinanceReportController::class, 'revenue']);
-        Route::get('/expenses', [FinanceReportController::class, 'expenses']);
+        Route::get('/expenses', [FinanceReportController::class, 'expenses'])->middleware('permission:bi.expenses.view');
         Route::get('/profit-loss', [FinanceReportController::class, 'profitLoss']);
         Route::get('/cash-flow', [FinanceReportController::class, 'cashFlow']);
         Route::get('/reports', [FinanceReportController::class, 'reports']);

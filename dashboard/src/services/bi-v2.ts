@@ -289,7 +289,9 @@ const normalizeDashboard = (value: unknown): BiDashboardPayload => {
     })
   }
 
-  return { metrics, sections, raw }
+  // Preserve top-level fields (trend, comparison, accounts, mutations, summary, etc.)
+  // so views can read them directly while also exposing normalized metrics/sections.
+  return { ...(isRow(value) ? (value as BiRow) : {}), metrics, sections, raw }
 }
 
 /** `filters` bisa berupa map definisi, array definisi, atau array nama field. */
@@ -723,10 +725,10 @@ export const biV2Api = {
   // Finance P3 — Reports & Analytics
   financeP3Dashboard: async (params: BiFilters = {}): Promise<BiDashboardPayload> =>
     normalizeDashboard(await get<unknown>('/finance/p3/dashboard', params)),
-  financeP3Revenue: async (params: BiFilters = {}): Promise<BiPaged<BiRow>> =>
-    pagedOf<BiRow>(await get<unknown>('/finance/p3/revenue', params)),
-  financeP3Expenses: async (params: BiFilters = {}): Promise<BiPaged<BiRow>> =>
-    pagedOf<BiRow>(await get<unknown>('/finance/p3/expenses', params)),
+  financeP3Revenue: async (params: BiFilters = {}): Promise<BiRow> =>
+    get<BiRow>('/finance/p3/revenue', params),
+  financeP3Expenses: async (params: BiFilters = {}): Promise<BiRow> =>
+    get<BiRow>('/finance/p3/expenses', params),
   financeP3ProfitLoss: async (params: BiFilters = {}): Promise<BiDashboardPayload> =>
     normalizeDashboard(await get<unknown>('/finance/p3/profit-loss', params)),
   financeP3CashFlow: async (params: BiFilters = {}): Promise<BiDashboardPayload> =>

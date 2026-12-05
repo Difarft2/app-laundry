@@ -35,7 +35,7 @@ class FinanceReportController extends V2Controller
 
     public function expenses(Request $request): JsonResponse
     {
-        $this->allowView($request);
+        $this->allowExpenseView($request);
         return $this->success($this->reports->expenses($this->filters($request)));
     }
 
@@ -59,20 +59,20 @@ class FinanceReportController extends V2Controller
 
     public function report(Request $request, string $report): JsonResponse
     {
-        $this->allowView($request);
+        $this->allowViewForReport($request, $report);
         return $this->success($this->reports->report($report, $this->filters($request)));
     }
 
     public function drilldown(Request $request, string $report): JsonResponse
     {
-        $this->allowView($request);
+        $this->allowViewForReport($request, $report);
         return $this->success($this->reports->reportDrilldown($report, $this->filters($request)));
     }
 
     public function export(Request $request, string $report): Response
     {
         $actor = $this->actor($request);
-        $this->allowView($request);
+        $this->allowViewForReport($request, $report);
         $this->access->allow($actor, 'bi.export');
 
         $filters = $this->filters($request);
@@ -111,6 +111,27 @@ class FinanceReportController extends V2Controller
             }
         }
         abort(403, 'Izin melihat laporan keuangan BI diperlukan.');
+    }
+
+    private function allowExpenseView(Request $request): void
+    {
+        $actor = $this->actor($request);
+        if ($this->access->has($actor, 'bi.expenses.view')) {
+            return;
+        }
+        abort(403, 'Izin melihat pengeluaran diperlukan.');
+    }
+
+    private function allowViewForReport(Request $request, string $report): void
+    {
+        // Expense reports are Owner-only.
+        $expenseReports = ['finance-expenses', 'rpt-02', 'expense', 'expenses', 'pengeluaran'];
+        if (in_array(strtolower($report), $expenseReports, true)) {
+            $this->allowExpenseView($request);
+            return;
+        }
+
+        $this->allowView($request);
     }
 
     /**

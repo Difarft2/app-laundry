@@ -51,8 +51,7 @@ const comparison = computed<BiRow | null>(() => (payload.value?.comparison as Bi
       <!-- A3 Alert Center integration -->
       <div v-if="a3Alerts.length" class="space-y-2">
         <div class="flex items-center justify-between">
-          <h2 class="text-sm font-semibold text-red-600 dark:text-red-400">Alert Keuangan Aktif (A3)</h2>
-          <router-link to="/bi/v2/finance/alerts" class="text-xs text-blue-600 underline">Lihat Semua</router-link>
+          <h2 class="text-sm font-semibold text-red-600 dark:text-red-400">Alert Keuangan Aktif</h2>
         </div>
         <div v-for="(a, i) in a3Alerts" :key="i" class="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900/30 dark:bg-red-900/10 dark:text-red-400">
           <strong>[{{ a.priority ?? a.severity }}] {{ a.title }}</strong>: {{ a.message }}

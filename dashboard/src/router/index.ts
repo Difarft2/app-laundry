@@ -181,16 +181,6 @@ const router = createRouter({
       },
     },
     {
-      path: '/keuangan/pemasukan',
-      name: 'FinancePemasukan',
-      component: () => import('../views/BI/V2/Finance/Pendapatan.vue'),
-      meta: {
-        title: 'Pemasukan',
-        permission: 'bi.finance.reports.view',
-        section: 'Keuangan',
-      },
-    },
-    {
       path: '/keuangan/pengeluaran/:expenseId/pembayaran',
       name: 'KeuanganExpensePayments',
       component: () => import('../views/BI/V2/Finance/ExpensePayments.vue'),
@@ -251,12 +241,22 @@ const router = createRouter({
       },
     },
     {
+      path: '/keuangan/pemasukan',
+      name: 'FinancePemasukan',
+      component: () => import('../views/BI/V2/Finance/Pendapatan.vue'),
+      meta: {
+        title: 'Pemasukan',
+        permission: 'bi.finance.reports.view',
+        section: 'Keuangan',
+      },
+    },
+    {
       path: '/keuangan/pengeluaran',
       name: 'FinancePengeluaran',
       component: () => import('../views/BI/V2/Finance/Pengeluaran.vue'),
       meta: {
         title: 'Pengeluaran',
-        permission: 'bi.finance.reports.view',
+        permission: 'bi.expenses.view',
         section: 'Keuangan',
       },
     },
