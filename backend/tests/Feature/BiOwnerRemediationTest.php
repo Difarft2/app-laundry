@@ -42,22 +42,56 @@ final class BiOwnerRemediationTest extends V2TestCase
         $admin = $this->userWithRole('admin');
         $karyawan = $this->userWithRole('karyawan');
 
+        // Core permission management still works for an allowlisted permission.
+        $this->actingAs($admin, 'sanctum')
+            ->putJson('/api/v1/role-permission/karyawan', [
+                'permissions' => [
+                    ['name' => 'orders.update', 'status' => 'GRANT'],
+                ],
+            ])
+            ->assertOk();
+        $this->assertTrue($karyawan->fresh()->hasPermissionTo('orders.update'));
+
+        $this->actingAs($admin, 'sanctum')
+            ->putJson('/api/v1/role-permission/karyawan', [
+                'permissions' => [
+                    ['name' => 'orders.update', 'status' => 'REVOKE'],
+                ],
+            ])
+            ->assertOk();
+        $this->assertFalse($karyawan->fresh()->hasPermissionTo('orders.update'));
+
+        $this->actingAs($admin, 'sanctum')
+            ->putJson('/api/v1/user-permission/'.$karyawan->id, [
+                'permission_name' => 'orders.update',
+                'status' => 'GRANT',
+            ])
+            ->assertOk();
+        $this->assertSame('GRANT', DB::table('user_permission_overrides')
+            ->where('user_id', $karyawan->id)
+            ->where('permission_name', 'orders.update')
+            ->value('status'));
+        $this->assertTrue($karyawan->fresh()->hasPermissionTo('orders.update'));
+
+        $this->actingAs($admin, 'sanctum')
+            ->putJson('/api/v1/user-permission/'.$karyawan->id, [
+                'permission_name' => 'orders.update',
+                'status' => 'INHERIT',
+            ])
+            ->assertOk();
+        $this->assertDatabaseMissing('user_permission_overrides', [
+            'user_id' => $karyawan->id,
+            'permission_name' => 'orders.update',
+        ]);
+
+        // Sensitive permission outside the allowlist is NOT grantable.
         $this->actingAs($admin, 'sanctum')
             ->putJson('/api/v1/role-permission/karyawan', [
                 'permissions' => [
                     ['name' => 'users.approve', 'status' => 'GRANT'],
                 ],
             ])
-            ->assertOk();
-        $this->assertTrue($karyawan->fresh()->hasPermissionTo('users.approve'));
-
-        $this->actingAs($admin, 'sanctum')
-            ->putJson('/api/v1/role-permission/karyawan', [
-                'permissions' => [
-                    ['name' => 'users.approve', 'status' => 'REVOKE'],
-                ],
-            ])
-            ->assertOk();
+            ->assertStatus(422);
         $this->assertFalse($karyawan->fresh()->hasPermissionTo('users.approve'));
 
         $this->actingAs($admin, 'sanctum')
@@ -65,19 +99,7 @@ final class BiOwnerRemediationTest extends V2TestCase
                 'permission_name' => 'users.approve',
                 'status' => 'GRANT',
             ])
-            ->assertOk();
-        $this->assertSame('GRANT', DB::table('user_permission_overrides')
-            ->where('user_id', $karyawan->id)
-            ->where('permission_name', 'users.approve')
-            ->value('status'));
-        $this->assertTrue($karyawan->fresh()->hasPermissionTo('users.approve'));
-
-        $this->actingAs($admin, 'sanctum')
-            ->putJson('/api/v1/user-permission/'.$karyawan->id, [
-                'permission_name' => 'users.approve',
-                'status' => 'INHERIT',
-            ])
-            ->assertOk();
+            ->assertStatus(422);
         $this->assertDatabaseMissing('user_permission_overrides', [
             'user_id' => $karyawan->id,
             'permission_name' => 'users.approve',

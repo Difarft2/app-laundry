@@ -187,7 +187,8 @@ class LogisticsExpenseTest extends V2TestCase
 
         $taskHistory = $task->riwayatAntarJemput()->latest('id_riwayat_antar_jemput')->firstOrFail();
         $this->assertSame('selesai', $taskHistory->status_selanjutnya);
-        $this->assertSame($owner->id, $taskHistory->id_user);
+        // History records the actual actor who performed 'selesai' (karyawan), not the order owner.
+        $this->assertSame($this->karyawan->id, $taskHistory->id_user);
     }
 
     public function test_duplicate_automatic_expense_from_same_task_is_rejected(): void
@@ -213,7 +214,7 @@ class LogisticsExpenseTest extends V2TestCase
         $this->assertSame($expenseAuditsBefore, BiAuditTrail::query()->where('entity_type', 'pengeluaran')->count());
 
         try {
-            app(LogisticsService::class)->updateStatus($task->fresh(), 'selesai', [], $owner);
+            app(LogisticsService::class)->updateStatus($task->fresh(), 'selesai', [], $this->karyawan);
             $this->fail('Tugas selesai tidak boleh diselesaikan ulang.');
         } catch (Throwable $exception) {
             $this->assertStringContainsString('Status tidak dapat diubah', $exception->getMessage());

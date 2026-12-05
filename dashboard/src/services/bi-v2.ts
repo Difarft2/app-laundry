@@ -695,19 +695,10 @@ export const biV2Api = {
   expensePaymentsStore: (expenseId: string | number, payload: BiRow) =>
     post<BiRow>(`/finance/expenses/${encoded(expenseId)}/payments`, payload),
 
-  // Finance — Opening Balances
-  // Note: GET listing not available in backend, only create/correct via POST
-  saldoAwal: async (params: BiFilters = {}): Promise<BiPaged<BiRow>> =>
-    pagedOf<BiRow>([]),
-
-  // Finance — Cash Outflows (DEFERRED)
-  cashOutflows: async (params: BiFilters = {}): Promise<BiPaged<BiRow>> =>
-    pagedOf<BiRow>([]),
-
-  // Finance P4 — Targets (Route guard removed, but methods kept for API compatibility)
-  financeP4Targets: async (params: BiFilters = {}): Promise<BiPaged<BiRow>> =>
-    pagedOf<BiRow>(await get<unknown>('/finance/p4/targets', params)),
-  financeP4UpsertTarget: (payload: BiRow) => post<BiRow>('/finance/p4/targets', payload),
+  // Finance — Opening Balances (Saldo Awal)
+  // Read-only listing; create/correct via POST opening-balance endpoints.
+  saldoAwalList: async (params: BiFilters = {}): Promise<unknown> =>
+    get<unknown>('/finance/opening-balances', params),
 
   // Finance P4 — Budgets
   financeP4Budgets: async (params: BiFilters = {}): Promise<BiPaged<BiRow>> =>

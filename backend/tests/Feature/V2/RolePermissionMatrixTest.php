@@ -94,8 +94,6 @@ final class RolePermissionMatrixTest extends V2TestCase
         // P4 Financial Controls (A1/A2/A4/A5): Owner full; Admin view-only per A8.
         'bi.finance.budget.view' => ['owner', 'admin'],
         'bi.finance.budget.manage' => ['owner'],
-        'bi.finance.target.view' => ['owner', 'admin'],
-        'bi.finance.target.manage' => ['owner'],
         'bi.finance.reconciliation.view' => ['owner', 'admin'],
         'bi.finance.reconciliation.manage' => ['owner'],
         'bi.finance.expense_approval.view' => ['owner', 'admin'],
@@ -180,6 +178,7 @@ final class RolePermissionMatrixTest extends V2TestCase
             'GET api/v2/finance/cash-accounts' => 'bi.finance.transactions.view|bi.finance.cash_accounts.manage',
             'POST api/v2/finance/cash-accounts' => 'bi.finance.cash_accounts.manage',
             'PATCH api/v2/finance/cash-accounts/{cashAccount}' => 'bi.finance.cash_accounts.manage',
+            'GET api/v2/finance/opening-balances' => 'bi.finance.transactions.view',
             'POST api/v2/finance/cash-accounts/{cashAccount}/opening-balance' => 'bi.finance.opening_balance.create',
             'POST api/v2/finance/opening-balances/{openingBalance}/correct' => 'bi.finance.opening_balance.correct',
             'GET api/v2/finance/ledger' => 'bi.finance.transactions.view',
@@ -203,8 +202,6 @@ final class RolePermissionMatrixTest extends V2TestCase
 
             'GET api/v2/finance/p4/budgets' => 'bi.finance.budget.view',
             'POST api/v2/finance/p4/budgets' => 'bi.finance.budget.manage',
-            'GET api/v2/finance/p4/targets' => 'bi.finance.target.view',
-            'POST api/v2/finance/p4/targets' => 'bi.finance.target.manage',
             'GET api/v2/finance/p4/reconciliations' => 'bi.finance.reconciliation.view',
             'POST api/v2/finance/p4/reconciliations' => 'bi.finance.reconciliation.manage',
             'PATCH api/v2/finance/p4/reconciliations/{reconciliation}/status' => 'bi.finance.reconciliation.manage',
@@ -396,7 +393,7 @@ final class RolePermissionMatrixTest extends V2TestCase
         sort($expectedKeys);
         sort($actualKeys);
 
-        $this->assertSame(109, count($seen));
+        $this->assertSame(108, count($seen));
         $this->assertSame($expectedKeys, $actualKeys);
     }
 

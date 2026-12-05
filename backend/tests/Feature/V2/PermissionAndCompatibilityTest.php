@@ -32,7 +32,7 @@ final class PermissionAndCompatibilityTest extends V2TestCase
             );
         }
 
-        $this->assertSame(109, $v2Routes);
+        $this->assertSame(108, $v2Routes);
 
         $expected = [
             ['GET', 'api/v2/kpi/definitions', 'permission:bi.dashboard.view'],
@@ -135,8 +135,6 @@ final class PermissionAndCompatibilityTest extends V2TestCase
 
             ['GET', 'api/v2/finance/p4/budgets', 'permission:bi.finance.budget.view'],
             ['POST', 'api/v2/finance/p4/budgets', 'permission:bi.finance.budget.manage'],
-            ['GET', 'api/v2/finance/p4/targets', 'permission:bi.finance.target.view'],
-            ['POST', 'api/v2/finance/p4/targets', 'permission:bi.finance.target.manage'],
             ['GET', 'api/v2/finance/p4/reconciliations', 'permission:bi.finance.reconciliation.view'],
             ['POST', 'api/v2/finance/p4/reconciliations', 'permission:bi.finance.reconciliation.manage'],
             ['PATCH', 'api/v2/finance/p4/reconciliations/{reconciliation}/status', 'permission:bi.finance.reconciliation.manage'],

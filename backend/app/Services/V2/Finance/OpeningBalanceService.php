@@ -23,6 +23,36 @@ final class OpeningBalanceService
     }
 
     /**
+     * Read-only listing of historical saldo-awal records (never mutates).
+     *
+     * @return array{items: list<array<string, mixed>>}
+     */
+    public function list(?string $cashAccountId = null, ?string $status = null): array
+    {
+        $query = CashAccountOpeningBalance::query()->with('account')->orderByDesc('recorded_at')->orderByDesc('id_opening_balance');
+
+        if ($cashAccountId !== null && $cashAccountId !== '') {
+            $query->where('cash_account_id', (int) $cashAccountId);
+        }
+        if ($status !== null && $status !== '') {
+            $query->where('status', $status);
+        }
+
+        return ['items' => $query->get()->map(fn (CashAccountOpeningBalance $record) => [
+            'id_opening_balance' => $record->id_opening_balance,
+            'cash_account_id' => $record->cash_account_id,
+            'account_name' => $record->account?->nama_akun,
+            'amount' => (float) $record->amount,
+            'effective_date' => $record->effective_date?->toDateString(),
+            'status' => $record->status,
+            'reason' => $record->reason,
+            'evidence_ref' => $record->evidence_ref,
+            'created_by_name' => $record->created_by_name,
+            'recorded_at' => $record->recorded_at?->toDateTimeString(),
+        ])->values()->all()];
+    }
+
+    /**
      * @param  array<string, mixed>  $data
      */
     public function create(CashAccount $account, array $data, User $actor): CashAccountOpeningBalance

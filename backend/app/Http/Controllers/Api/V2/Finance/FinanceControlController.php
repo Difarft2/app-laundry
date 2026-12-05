@@ -9,7 +9,6 @@ use App\Models\V2\FinanceReconciliation;
 use App\Services\V2\Finance\FinanceBudgetService;
 use App\Services\V2\Finance\FinanceExpenseApprovalService;
 use App\Services\V2\Finance\FinanceReconciliationService;
-use App\Services\V2\Finance\FinanceTargetService;
 use App\Services\V2\Shared\BiAccessService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,7 +17,6 @@ class FinanceControlController extends V2Controller
 {
     public function __construct(
         private readonly FinanceBudgetService $budgets,
-        private readonly FinanceTargetService $targets,
         private readonly FinanceReconciliationService $reconciliations,
         private readonly FinanceExpenseApprovalService $approvals,
         private readonly BiAccessService $access,
@@ -45,28 +43,6 @@ class FinanceControlController extends V2Controller
         ]);
         $budget = $this->budgets->upsert($data, $this->actor($request));
         return $this->success($this->budgets->serialize($budget->load('revisions')), 'Anggaran disimpan.');
-    }
-
-    public function listTargets(Request $request): JsonResponse
-    {
-        $this->access->allow($this->actor($request), 'bi.finance.target.view');
-        return $this->success($this->targets->list($request->query('period_month')));
-    }
-
-    public function upsertTarget(Request $request): JsonResponse
-    {
-        $this->access->allow($this->actor($request), 'bi.finance.target.manage');
-        $data = $request->validate([
-            'period_month' => ['required','string','regex:/^\d{4}-\d{2}$/'],
-            'target_pendapatan_jasa' => ['required','numeric','min:0'],
-            'target_pendapatan_bersih' => ['required','numeric','min:0'],
-            'target_laba_bersih' => ['required','numeric','min:0'],
-            'notes' => ['nullable','string'],
-            'reason' => ['nullable','string','max:500'],
-            'status' => ['nullable','string','in:active,inactive'],
-        ]);
-        $target = $this->targets->upsert($data, $this->actor($request));
-        return $this->success($this->targets->serialize($target->load('revisions')), 'Target disimpan.');
     }
 
     public function listReconciliations(Request $request): JsonResponse

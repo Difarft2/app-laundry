@@ -266,7 +266,9 @@ class OrderIntegrityTest extends V2TestCase
         $historyBefore = $processed->riwayatStatus()->count();
         $auditsBefore = $this->orderAudits((int) $processed->id_pesanan)->count();
 
-        $this->actingAs($owner, 'sanctum')->postJson(
+        // Cancel-from-diproses is a business-rule rejection (422); actor must be
+        // laundry-authorized (Owner/Admin are read-only) to reach that rule.
+        $this->actingAs($karyawan, 'sanctum')->postJson(
             '/api/v2/orders/'.$processed->id_pesanan.'/status',
             ['status' => 'dibatalkan', 'keterangan' => 'Pembatalan terlambat.']
         )->assertStatus(422)->assertJsonPath('success', false);
