@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { cn } from '@/utils/cn'
 import { activityDotClasses } from './status'
 import type { ActivityItem, ActivityStat } from './types'
@@ -12,11 +13,13 @@ interface DailyActivityProps {
   fill?: boolean
 }
 
-withDefaults(defineProps<DailyActivityProps>(), {
+const props = withDefaults(defineProps<DailyActivityProps>(), {
   title: 'Ringkasan Aktivitas Hari Ini',
   subtitle: 'Perubahan terbaru pada operasional laundry.',
   fill: false,
 })
+
+const recentActivities = computed(() => props.activities.slice(0, 5))
 </script>
 
 <template>
@@ -46,8 +49,8 @@ withDefaults(defineProps<DailyActivityProps>(), {
       </div>
     </div>
 
-    <ol class="custom-scrollbar mt-5 max-h-105 flex-1 space-y-4 overflow-y-auto pe-1">
-      <li v-for="activity in activities" :key="activity.id" class="relative ps-6">
+    <ol class="custom-scrollbar mt-5 flex-1 space-y-4 pe-1">
+      <li v-for="activity in recentActivities" :key="activity.id" class="relative ps-6">
         <span
           :class="
             cn(
@@ -57,7 +60,7 @@ withDefaults(defineProps<DailyActivityProps>(), {
           "
         />
         <span
-          v-if="activity !== activities[activities.length - 1]"
+          v-if="activity !== recentActivities[recentActivities.length - 1]"
           class="absolute inset-s-[4.5px] top-5 h-[calc(100%-8px)] w-px bg-gray-100 dark:bg-gray-800"
           aria-hidden="true"
         />
