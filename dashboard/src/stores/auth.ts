@@ -4,7 +4,6 @@ import { dashboardRoleFromRoles, roleLabel } from '@/constants/roles'
 import { authApi } from '@/services/auth'
 import { clearToken, getToken, setToken } from '@/services/token'
 import { http } from '@/services/http'
-import { useBiV2Store } from '@/stores/biV2'
 import { useDashboardStore } from '@/stores/dashboard'
 import type { AuthUser, UpdatePasswordPayload, UpdateProfilePayload } from '@/types/auth'
 
@@ -38,12 +37,11 @@ export const useAuthStore = defineStore('auth', () => {
 
   /**
    * Identitas akun menjadi kunci cache. Memanggil ini dengan akun berbeda
-   * membuang seluruh data dashboard dan BI V2 milik akun sebelumnya.
+   * membuang seluruh data dashboard V1 yang relevan.
    */
   const bindAccountStores = (): void => {
     const key = user.value ? String(user.value.id) : null
     useDashboardStore().beginAccount(key)
-    useBiV2Store().beginAccount(key)
   }
 
   const applySession = (accessToken: string, remember: boolean, nextUser: AuthUser) => {
