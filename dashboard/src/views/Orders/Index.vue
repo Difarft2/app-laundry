@@ -374,8 +374,126 @@ const remainingLabel = (order: Order): string =>
           <button type="button" class="ms-2 font-medium underline" @click="load()">Coba lagi</button>
         </div>
 
+        <!-- Kartu mobile -->
+        <div class="space-y-3 px-4 pb-4 md:hidden">
+          <p
+            v-if="loading && orders.length === 0"
+            class="flex items-center justify-center gap-2 py-12 text-sm text-gray-500 dark:text-gray-400"
+          >
+            <LoaderCircleIcon class="size-5 animate-spin" />
+            Memuat data pesanan...
+          </p>
+
+          <div v-else-if="orders.length === 0" class="py-12 text-center">
+            <span
+              class="mx-auto mb-3 flex size-12 items-center justify-center rounded-full bg-gray-100 text-gray-400 dark:bg-white/5 dark:text-gray-500"
+            >
+              <InboxIcon class="size-6" />
+            </span>
+            <p class="text-sm font-medium text-gray-700 dark:text-gray-300">
+              {{ hasFilter ? 'Tidak ada pesanan yang cocok.' : 'Belum ada pesanan.' }}
+            </p>
+            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+              {{
+                hasFilter
+                  ? 'Ubah kata kunci atau filter untuk melihat data lain.'
+                  : canCreate
+                    ? 'Buat pesanan baru melalui tombol di atas.'
+                    : 'Belum ada riwayat pesanan untuk ditampilkan.'
+              }}
+            </p>
+          </div>
+
+          <article
+            v-for="order in orders"
+            v-else
+            :key="order.id_pesanan"
+            class="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/3"
+          >
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <RouterLink
+                  :to="`/orders/${order.id_pesanan}`"
+                  class="text-sm font-semibold text-gray-800 hover:text-brand-500 dark:text-white/90 dark:hover:text-brand-400"
+                >
+                  {{ order.kode_pesanan }}
+                </RouterLink>
+                <p class="mt-1 text-sm text-gray-800 dark:text-white/90">
+                  {{ order.pelanggan.nama }}
+                </p>
+                <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                  {{ order.pelanggan.no_hp }}
+                </p>
+              </div>
+              <Badge :color="orderStatusColor(order.status_pesanan)" size="sm" class="shrink-0">
+                {{ orderStatusLabel(order.status_pesanan) }}
+              </Badge>
+            </div>
+
+            <dl class="mt-3 space-y-1.5 text-xs">
+              <div class="flex gap-2">
+                <dt class="w-20 shrink-0 text-gray-500 dark:text-gray-400">Masuk</dt>
+                <dd class="text-gray-800 dark:text-white/90">{{ formatDateTime(order.tanggal_masuk) }}</dd>
+              </div>
+              <div class="flex gap-2">
+                <dt class="w-20 shrink-0 text-gray-500 dark:text-gray-400">Estimasi</dt>
+                <dd class="text-gray-800 dark:text-white/90">{{ formatDateTime(order.estimasi_selesai) }}</dd>
+              </div>
+              <div class="flex gap-2">
+                <dt class="w-20 shrink-0 text-gray-500 dark:text-gray-400">Layanan</dt>
+                <dd class="text-gray-800 dark:text-white/90">
+                  {{ order.detail_pesanan?.length ?? 0 }} layanan
+                </dd>
+              </div>
+              <div class="flex gap-2">
+                <dt class="w-20 shrink-0 text-gray-500 dark:text-gray-400">Total</dt>
+                <dd class="font-semibold text-gray-800 dark:text-white/90">
+                  {{ formatCurrency(order.total_harga) }}
+                  <span class="font-normal text-gray-500 dark:text-gray-400">
+                    · {{ remainingLabel(order) }}
+                  </span>
+                </dd>
+              </div>
+            </dl>
+
+            <div class="mt-4 flex flex-wrap gap-2">
+              <Button
+                v-if="canRecordPayment && order.sisa_pembayaran > 0 && order.status_pesanan !== 'dibatalkan'"
+                size="sm"
+                class="flex-1"
+                @click="openPayment(order)"
+              >
+                Catat bayar
+              </Button>
+
+              <Button v-if="canUpdateStatus" variant="outline" size="sm" class="flex-1" @click="openStatus(order)">
+                Ubah status
+              </Button>
+
+              <Button v-if="canAntar(order)" variant="outline" size="sm" class="flex-1" @click="openDelivery(order)">
+                Antar
+              </Button>
+
+              <a
+                v-if="customerWaLink(order)"
+                :href="customerWaLink(order) ?? '#'"
+                target="_blank"
+                rel="noopener"
+                class="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-gray-200 px-3 text-sm font-medium text-green-600 dark:border-gray-700 dark:text-green-400"
+              >
+                <CallIcon class="size-4" />
+                WA
+              </a>
+
+              <Button variant="outline" size="sm" class="flex-1" as-child>
+                <RouterLink :to="`/orders/${order.id_pesanan}`">Detail</RouterLink>
+              </Button>
+            </div>
+          </article>
+        </div>
+
         <!-- Table -->
-        <div class="max-w-full overflow-x-auto">
+        <div class="hidden max-w-full overflow-x-auto md:block">
           <div class="min-w-200">
             <Table>
               <TableHeader

@@ -88,14 +88,6 @@ const actionLabel: Record<CourierTaskStatus, string> = {
           class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-3 dark:border-gray-800"
         >
           <a
-            :href="`tel:${task.phone.replace(/[^0-9+]/g, '')}`"
-            class="inline-flex items-center gap-1.5 text-xs font-medium text-brand-500 hover:text-brand-600 dark:text-brand-400"
-          >
-            <CallIcon class="size-4" />
-            {{ task.phone }}
-          </a>
-
-          <a
             v-if="task.waLink"
             :href="task.waLink"
             target="_blank"
