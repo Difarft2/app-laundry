@@ -230,14 +230,31 @@ final class CashLedgerService
         ];
     }
 
-    public function activeOpeningBalanceAmount(CashAccount $account): float
+    public function activeOpeningBalanceAmount(CashAccount $account, ?string $asOfDate = null): float
     {
-        $record = $account->openingBalances()
-            ->where('status', 'active')
+        $query = $account->openingBalances()->where('status', 'active');
+        if ($asOfDate !== null && $asOfDate !== '') {
+            $query->whereDate('effective_date', '<=', $asOfDate);
+        }
+
+        $record = $query
             ->orderByDesc('effective_date')
             ->orderByDesc('id_opening_balance')
             ->first();
 
         return $this->numbers->money($record?->amount ?? 0);
+    }
+
+    public function activeOpeningBalanceRecord(CashAccount $account, ?string $asOfDate = null): ?\App\Models\V2\CashAccountOpeningBalance
+    {
+        $query = $account->openingBalances()->where('status', 'active');
+        if ($asOfDate !== null && $asOfDate !== '') {
+            $query->whereDate('effective_date', '<=', $asOfDate);
+        }
+
+        return $query
+            ->orderByDesc('effective_date')
+            ->orderByDesc('id_opening_balance')
+            ->first();
     }
 }

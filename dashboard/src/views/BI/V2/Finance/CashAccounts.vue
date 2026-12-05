@@ -16,8 +16,11 @@ interface CashAccountRow {
     opening_balance?: number
     cash_in?: number
     cash_out?: number
+    external_in?: number
+    external_out?: number
     transfer_in?: number
     transfer_out?: number
+    ending_balance?: number
     current_balance?: number
   } | number | null
 }
@@ -29,7 +32,7 @@ const loadError = ref<string | null>(null)
 const balanceOf = (account: CashAccountRow): number => {
   const b = account.balance
   if (typeof b === 'number') return b
-  if (b && typeof b === 'object') return Number(b.current_balance ?? 0)
+  if (b && typeof b === 'object') return Number(b.ending_balance ?? b.current_balance ?? 0)
   return 0
 }
 

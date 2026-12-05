@@ -28,13 +28,32 @@ final class CashFlowService
         $totals = ['opening_balance' => 0.0, 'cash_in' => 0.0, 'cash_out' => 0.0, 'transfer_in' => 0.0, 'transfer_out' => 0.0, 'ending_balance' => 0.0];
 
         foreach ($accounts as $account) {
-            $baseOpening = $this->numbers->money($this->ledger->activeOpeningBalanceAmount($account));
+            $openingRecord = $this->ledger->activeOpeningBalanceRecord($account, $to ?? $from);
+            $openingDate = $openingRecord?->effective_date?->toDateString();
+            $openingAmount = $this->numbers->money($openingRecord?->amount ?? 0);
+
+            $baseOpening = 0.0;
+            if ($openingDate !== null) {
+                // Saldo awal hanya berlaku sejak tanggal efektifnya.
+                if ($from === null || $openingDate <= $from) {
+                    $baseOpening = $openingAmount;
+                } elseif ($to !== null && $openingDate <= $to) {
+                    // Effective date falls inside period; opening will be reflected by treating
+                    // pre-period as starting at effective date with opening amount.
+                    $baseOpening = 0.0;
+                } else {
+                    $baseOpening = 0.0;
+                }
+            }
+
             $prePeriodNet = 0.0;
             if ($from) {
                 $before = CashLedgerEntry::query()
                     ->where('cash_account_id', $account->id_cash_account)
                     ->where('status', 'posted')
+                    ->whereNull('void_at')
                     ->whereDate('occurred_at', '<', $from)
+                    ->when($openingDate !== null, fn ($q) => $q->whereDate('occurred_at', '>=', $openingDate))
                     ->selectRaw("COALESCE(SUM(CASE WHEN direction='in' AND entry_type='external_in' THEN amount ELSE 0 END),0) as cash_in")
                     ->selectRaw("COALESCE(SUM(CASE WHEN direction='out' AND entry_type='external_out' THEN amount ELSE 0 END),0) as cash_out")
                     ->selectRaw("COALESCE(SUM(CASE WHEN direction='in' AND entry_type='transfer_in' THEN amount ELSE 0 END),0) as transfer_in")
@@ -44,12 +63,21 @@ final class CashFlowService
                     (float) ($before->cash_in ?? 0) - (float) ($before->cash_out ?? 0)
                     + (float) ($before->transfer_in ?? 0) - (float) ($before->transfer_out ?? 0)
                 );
+
+                // Jika effective date jatuh di dalam periode, saldo awal masuk sebagai saldo pada effective date.
+                if ($openingDate !== null && $openingDate > $from && ($to === null || $openingDate <= $to)) {
+                    $prePeriodNet = $this->numbers->money($prePeriodNet + $openingAmount);
+                }
+            } else {
+                // Tanpa batas awal periode, pakai saldo awal efektif (jika ada) sebagai basis.
+                $baseOpening = ($openingDate !== null) ? $openingAmount : 0.0;
             }
             $opening = $this->numbers->money($baseOpening + $prePeriodNet);
 
             $query = CashLedgerEntry::query()
                 ->where('cash_account_id', $account->id_cash_account)
-                ->where('status', 'posted');
+                ->where('status', 'posted')
+                ->whereNull('void_at');
             if ($from) $query->whereDate('occurred_at', '>=', $from);
             if ($to) $query->whereDate('occurred_at', '<=', $to);
             $posted = $query->selectRaw("COALESCE(SUM(CASE WHEN direction='in' AND entry_type='external_in' THEN amount ELSE 0 END),0) as cash_in")

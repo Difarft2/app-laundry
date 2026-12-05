@@ -55,10 +55,10 @@ const load = async (): Promise<void> => {
   loadError.value = null
   try {
     const [saldoRes, accountRes] = await Promise.all([
-      biV2Api.saldoAwalList() as Promise<{ data?: { items?: SaldoRow[] } }>,
+      biV2Api.saldoAwalList() as Promise<{ items?: SaldoRow[] }>,
       biV2Api.cashAccounts(),
     ])
-    saldos.value = saldoRes.data?.items ?? []
+    saldos.value = (saldoRes as { items?: SaldoRow[] }).items ?? []
     accounts.value = ((accountRes as { items?: CashAccountRow[] }).items ?? []) as CashAccountRow[]
   } catch {
     loadError.value = 'Gagal memuat data saldo awal/akun kas.'
