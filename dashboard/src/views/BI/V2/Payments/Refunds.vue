@@ -638,7 +638,7 @@ onMounted(() => {
 <template>
   <AdminLayout>
     <div class="space-y-4 md:space-y-6">
-      <PageBreadcrumb page-title="Refund · BI V2" />
+      <PageBreadcrumb page-title="Refund" />
 
       <div
         class="flex flex-col gap-4 rounded-2xl border border-gray-200 bg-white px-5 py-5 lg:flex-row lg:items-center lg:justify-between lg:px-6 dark:border-gray-800 dark:bg-white/3"

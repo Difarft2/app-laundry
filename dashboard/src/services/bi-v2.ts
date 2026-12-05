@@ -546,8 +546,9 @@ const downloadExport = async (
   reportId: string,
   format: BiExportFormat,
   params: BiFilters,
+  basePath = '/reports',
 ): Promise<void> => {
-  const response = await httpV2.get<Blob>(`/reports/${encoded(reportId)}/export`, {
+  const response = await httpV2.get<Blob>(`${basePath}/${encoded(reportId)}/export`, {
     params: { ...params, format },
     responseType: 'blob',
   })
@@ -740,7 +741,7 @@ export const biV2Api = {
   financeP3ReportDrilldown: async (reportId: string, params: BiFilters = {}): Promise<BiDrilldownPayload> =>
     normalizeDrilldown(await get<unknown>(`/finance/p3/reports/${encoded(reportId)}/drilldown`, params)),
   exportFinanceP3Report: (reportId: string, format: BiExportFormat, params: BiFilters = {}) =>
-    downloadExport(reportId, format, params),
+    downloadExport(reportId, format, params, '/finance/p3/reports'),
 
   // Finance P5 — Alerts
   financeP5Alerts: async (params: BiFilters = {}): Promise<BiPaged<BiRow>> =>
